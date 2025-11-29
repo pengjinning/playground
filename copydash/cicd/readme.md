@@ -31,12 +31,9 @@ cicd/scripts/upload_zip.sh
 
 ### 3. README 模板
 
-- 英文版：`cicd/docs/readme.md`
-- 中文版：`cicd/docs/readme.zh.md`
-
 > 复制命令示例（在可访问 admin-clone 仓库的终端执行）：
 
 ```
-cp cicd/docs/readme.md /Users/ningjinpeng/Desktop/git/github/admin-clone/README.md
-cp cicd/docs/readme.zh.md /Users/ningjinpeng/Desktop/git/github/admin-clone/README.zh.md
+cp readme.md /Users/ningjinpeng/Desktop/git/github/admin-clone/README.md
+cp readme.zh.md /Users/ningjinpeng/Desktop/git/github/admin-clone/README.zh.md
 ```
