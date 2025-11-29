@@ -4,6 +4,7 @@
  */
 
 import type { RecognizedComponent } from './component';
+import type { InteractionContext } from './interaction';
 
 /**
  * Page analysis status
@@ -50,6 +51,7 @@ export interface Page {
   layout: LayoutInfo;
   components: RecognizedComponent[];
   menuPath?: string[]; // Menu items path to reach this page
+  interactionContext?: InteractionContext; // Optional interaction details when analyzing triggered states
   analyzedAt?: number; // Timestamp
   error?: string;
 }

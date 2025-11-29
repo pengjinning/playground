@@ -12,6 +12,7 @@ import type {
 } from '@core/messaging/messages';
 import type { Menu, MenuItem } from '@core/types/menu';
 import type { Page } from '@core/types/analysis';
+import type { InteractionTarget } from '@core/types/interaction';
 import { 
   getSessionSummaries, 
   deleteSession as deleteSessionFromDb,
@@ -20,12 +21,155 @@ import {
 import { getPagesBySession } from '@core/storage/page-repository';
 import { cleanupOldSessions, getStorageStats } from '@core/storage/storage-cleanup';
 
+const SIDE_PANEL_CONTEXT_MENU_ID = 'admin-clone-open-sidepanel';
+const SIDE_PANEL_CONTEXT_MENU_TITLE = '在侧栏打开 Admin Clone';
+
 console.log('[Admin Clone] Background service worker initialized');
 
 // Run storage cleanup on startup
 cleanupOldSessions(10).then(count => {
   if (count > 0) {
     console.log(`[Admin Clone] Cleaned up ${count} old sessions on startup`);
+  }
+});
+
+function registerContextMenus() {
+  if (!chrome?.contextMenus) {
+    return;
+  }
+  chrome.contextMenus.removeAll(() => {
+    // Ignore errors when there are no existing items
+    chrome.contextMenus.create(
+      {
+        id: SIDE_PANEL_CONTEXT_MENU_ID,
+        title: SIDE_PANEL_CONTEXT_MENU_TITLE,
+        contexts: ['page'],
+      },
+      () => {
+        const error = chrome.runtime.lastError;
+        if (error) {
+          console.warn('[Admin Clone] Context menu registration warning:', error.message);
+        }
+      }
+    );
+  });
+}
+
+async function ensureSidePanelEnabled(tab: chrome.tabs.Tab | undefined): Promise<boolean> {
+  if (!tab || tab.id === undefined || !chrome.sidePanel) {
+    return false;
+  }
+  try {
+    if (typeof chrome.sidePanel.setOptions === 'function') {
+      await chrome.sidePanel.setOptions({
+        tabId: tab.id,
+        path: 'sidepanel.html',
+        enabled: true,
+      });
+      return true;
+    }
+    if (typeof chrome.sidePanel.setPanelBehavior === 'function') {
+      await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
+      return true;
+    }
+  } catch (error) {
+    console.warn('[Admin Clone] Failed to enable side panel for tab', tab.id, error);
+  }
+  return false;
+}
+
+async function resolveTargetTab(provided?: chrome.tabs.Tab): Promise<chrome.tabs.Tab | undefined> {
+  if (provided?.id !== undefined) {
+    return provided;
+  }
+  const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return activeTab;
+}
+
+function buildSidePanelOpenOptions(tab: chrome.tabs.Tab | undefined): chrome.sidePanel.OpenOptions | null {
+  if (!tab) return null;
+  if (tab.id !== undefined) {
+    return { tabId: tab.id };
+  }
+  if (tab.windowId !== undefined) {
+    return { windowId: tab.windowId };
+  }
+  return null;
+}
+
+function buildImmediateOpenOptions(info?: chrome.contextMenus.OnClickData, tab?: chrome.tabs.Tab): chrome.sidePanel.OpenOptions | null {
+  if (info?.tabId !== undefined && info.tabId >= 0) {
+    return { tabId: info.tabId };
+  }
+  if (tab?.id !== undefined) {
+    return { tabId: tab.id };
+  }
+  if (tab?.windowId !== undefined) {
+    return { windowId: tab.windowId };
+  }
+  return null;
+}
+
+async function fallbackOpenSidePanel(tab?: chrome.tabs.Tab) {
+  try {
+    const targetTab = await resolveTargetTab(tab);
+    if (!targetTab) {
+      console.warn('[Admin Clone] Unable to open side panel: no active tab');
+      return;
+    }
+    await ensureSidePanelEnabled(targetTab);
+    const options = buildSidePanelOpenOptions(targetTab);
+    if (!options) {
+      console.warn('[Admin Clone] Unable to open side panel: missing tab/window info');
+      return;
+    }
+    if (!chrome?.sidePanel?.open) {
+      console.warn('[Admin Clone] Side panel API unavailable during fallback open');
+      return;
+    }
+    await chrome.sidePanel.open(options);
+  } catch (error) {
+    console.error('[Admin Clone] Failed to open side panel after fallback', error);
+  }
+}
+
+function handleContextMenuClick(info: chrome.contextMenus.OnClickData, tab?: chrome.tabs.Tab) {
+  if (!chrome?.sidePanel?.open) {
+    console.warn('[Admin Clone] Side panel API unavailable when handling context menu click');
+    return;
+  }
+  const immediateOptions = buildImmediateOpenOptions(info, tab);
+  if (!immediateOptions) {
+    console.warn('[Admin Clone] Unable to open side panel: missing tab/window info');
+    return;
+  }
+  chrome.sidePanel.open(immediateOptions).catch(error => {
+    const message = error instanceof Error ? error.message : String(error);
+    if (message.includes('user gesture')) {
+      console.error('[Admin Clone] Side panel open blocked: user gesture required', error);
+      return;
+    }
+    console.warn('[Admin Clone] Immediate side panel open failed, attempting fallback', error);
+    fallbackOpenSidePanel(tab).catch(fallbackError => {
+      console.error('[Admin Clone] Fallback side panel open failed', fallbackError);
+    });
+  });
+}
+
+chrome.runtime.onInstalled.addListener(() => {
+  registerContextMenus();
+});
+
+chrome.runtime.onStartup.addListener(() => {
+  registerContextMenus();
+});
+
+// Ensure context menu exists even if service worker is reloaded outside of install/startup.
+registerContextMenus();
+
+chrome.contextMenus?.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === SIDE_PANEL_CONTEXT_MENU_ID) {
+    handleContextMenuClick(info, tab);
   }
 });
 
@@ -43,6 +187,8 @@ interface TraversalState {
 }
 
 const activeTraversals = new Map<string, TraversalState>();
+
+const MAX_INTERACTIONS_PER_PAGE = 5;
 
 // Keep service worker alive during traversal
 let keepAliveInterval: ReturnType<typeof setInterval> | null = null;
@@ -159,6 +305,8 @@ async function processNextItem(traversalId: string) {
         page: analysisResponse.result.page,
         menuItem,
       }).catch(() => {});
+
+      await triggerInteractionVariants(traversal, menuItem);
     }
   } catch (error) {
     console.error('[Traversal] Failed to process item:', menuItem.title, error);
@@ -178,6 +326,52 @@ async function processNextItem(traversalId: string) {
   // Schedule next item processing
   if (traversal.status === 'running') {
     setTimeout(() => processNextItem(traversalId), 500);
+  }
+}
+
+async function triggerInteractionVariants(traversal: TraversalState, menuItem: MenuItem): Promise<void> {
+  try {
+    const targetsResponse = await chrome.tabs.sendMessage(traversal.tabId, {
+      type: 'COLLECT_INTERACTIONS',
+      limit: MAX_INTERACTIONS_PER_PAGE,
+    });
+    const targets: InteractionTarget[] = targetsResponse?.result?.success ? targetsResponse.result.targets : [];
+    if (!targets || targets.length === 0) {
+      return;
+    }
+    for (const target of targets) {
+      const runResponse = await chrome.tabs.sendMessage(traversal.tabId, {
+        type: 'RUN_INTERACTION',
+        targetId: target.id,
+      });
+      if (!runResponse?.result?.success) {
+        continue;
+      }
+      await new Promise(resolve => setTimeout(resolve, 200));
+      const variantResponse = await chrome.tabs.sendMessage(traversal.tabId, {
+        type: 'ANALYZE_PAGE',
+        sessionId: traversal.id,
+        interactionContext: {
+          targetId: target.id,
+          type: target.type,
+          label: target.label,
+          group: target.group,
+          groupLabel: target.groupLabel,
+          source: target.source,
+        },
+      });
+      if (variantResponse?.result?.success && variantResponse.result.page) {
+        traversal.analyzedPages.push(variantResponse.result.page);
+        chrome.runtime.sendMessage({
+          type: 'TRAVERSAL_PAGE_ANALYZED',
+          traversalId: traversal.id,
+          page: variantResponse.result.page,
+          menuItem,
+        }).catch(() => {});
+      }
+    }
+  } catch (error) {
+    console.warn('[Traversal] Interaction variant processing failed:', error);
   }
 }
 

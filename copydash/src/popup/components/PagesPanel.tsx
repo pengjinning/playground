@@ -67,6 +67,20 @@ const PagesPanel: React.FC<PagesPanelProps> = ({ traversalState, menuState }) =>
   const nextItemIndex = completedCount;
   const nextItem = allMenuItems[nextItemIndex + 1]; // +1 because current is at completedCount index
 
+  const getInteractionLabel = (type?: string) => {
+    if (!type) return t.interactionLabelGeneric;
+    switch (type) {
+      case 'tab':
+        return t.interactionLabelTab;
+      case 'toggle':
+        return t.interactionLabelToggle;
+      case 'button':
+        return t.interactionLabelButton;
+      default:
+        return t.interactionLabelGeneric;
+    }
+  };
+
   // If no menu analyzed yet
   if (!menu || allMenuItems.length === 0) {
     return (
@@ -220,6 +234,11 @@ const PagesPanel: React.FC<PagesPanelProps> = ({ traversalState, menuState }) =>
                       <Text strong ellipsis style={{ maxWidth: 280 }}>
                         {page.title || t.noTitle}
                       </Text>
+                      {page.interactionContext && (
+                        <Tag color="blue" style={{ marginInlineStart: 4 }}>
+                          {getInteractionLabel(page.interactionContext.type)}: {page.interactionContext.label}
+                        </Tag>
+                      )}
                     </Space>
                     <Tooltip title={page.url}>
                       <Paragraph 

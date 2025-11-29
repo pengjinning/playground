@@ -16,6 +16,8 @@ import { analyzePageLayout } from './analyzers/layout-analyzer';
 import { analyzeMenu } from './analyzers/menu-analyzer';
 import { navigateToMenuItem } from './traverser/navigation-controller';
 import { waitForDomStability } from './traverser/load-detector';
+import { collectInteractionTargets, resetInteractionCache, runInteractionTarget } from './traverser/interaction-controller';
+import type { InteractionContext } from '@core/types/interaction';
 
 console.log('[Admin Clone] Content script loaded');
 
@@ -45,7 +47,7 @@ function enhanceComponents(components: RecognizedComponent[]): RecognizedCompone
 /**
  * Perform full page analysis
  */
-async function analyzePage(sessionId?: string): Promise<Page> {
+async function analyzePage(sessionId?: string, interactionContext?: InteractionContext): Promise<Page> {
   const startTime = Date.now();
   
   // Get page metadata
@@ -68,6 +70,7 @@ async function analyzePage(sessionId?: string): Promise<Page> {
     status: 'completed',
     layout,
     components,
+    interactionContext,
     analyzedAt: Date.now(),
   };
   
@@ -93,7 +96,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       const analyzeMessage = message as AnalyzePageMessage;
       
       // Perform analysis asynchronously
-      analyzePage(analyzeMessage.sessionId)
+      analyzePage(analyzeMessage.sessionId, analyzeMessage.interactionContext)
         .then(page => {
           const response: AnalysisResultMessage = {
             type: 'ANALYSIS_RESULT',
@@ -169,6 +172,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           if (result.success) {
             // Wait for DOM to stabilize after navigation
             await waitForDomStability({ stabilityDelay: 500, timeout: 5000 });
+            resetInteractionCache();
           }
           sendResponse(result);
         })
@@ -182,6 +186,51 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         });
       
       return true; // Keep channel open for async response
+    }
+    
+    case 'COLLECT_INTERACTIONS': {
+      try {
+        const limit = typeof message.limit === 'number' ? message.limit : undefined;
+        const targets = collectInteractionTargets(limit);
+        sendResponse({
+          type: 'INTERACTION_TARGETS',
+          result: {
+            success: true,
+            targets,
+          },
+        });
+      } catch (error) {
+        sendResponse({
+          type: 'INTERACTION_TARGETS',
+          result: {
+            success: false,
+            targets: [],
+            error: error instanceof Error ? error.message : 'collect interactions failed',
+          },
+        });
+      }
+      break;
+    }
+    
+    case 'RUN_INTERACTION': {
+      runInteractionTarget(message.targetId)
+        .then(result => {
+          sendResponse({
+            type: 'INTERACTION_RUN_RESULT',
+            result,
+          });
+        })
+        .catch(error => {
+          sendResponse({
+            type: 'INTERACTION_RUN_RESULT',
+            result: {
+              success: false,
+              targetId: message.targetId,
+              error: error instanceof Error ? error.message : 'interaction failed',
+            },
+          });
+        });
+      return true;
     }
     
     default:

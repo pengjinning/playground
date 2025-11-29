@@ -9,6 +9,8 @@ export interface Translations {
   appName: string;
   version: string;
   loading: string;
+  openSidePanel: string;
+  openSidePanelHint: string;
   
   // Tabs
   tabAnalysis: string;
@@ -48,6 +50,10 @@ export interface Translations {
   analyzedPagesList: string;
   waitingAnalysis: string;
   morePages: string;
+  interactionLabelTab: string;
+  interactionLabelButton: string;
+  interactionLabelToggle: string;
+  interactionLabelGeneric: string;
   
   // Code Preview
   noGeneratedCode: string;
@@ -70,6 +76,7 @@ export interface Translations {
   languageSettings: string;
   languageDescription: string;
   selectLanguage: string;
+  autoInteractionHint: string;
   
   // Tech stacks
   techReactAntd: string;
@@ -96,6 +103,8 @@ export const locales: Record<Language, Translations> = {
     appName: 'Admin Clone',
     version: '版本',
     loading: '加载中...',
+    openSidePanel: '固定到侧栏',
+    openSidePanelHint: '在浏览器右侧面板中打开，避免窗口自动关闭',
     
     // Tabs
     tabAnalysis: '分析',
@@ -135,6 +144,10 @@ export const locales: Record<Language, Translations> = {
     analyzedPagesList: '已分析页面',
     waitingAnalysis: '等待分析',
     morePages: '还有 {count} 个页面等待分析...',
+    interactionLabelTab: '标签',
+    interactionLabelButton: '按钮',
+    interactionLabelToggle: '切换',
+    interactionLabelGeneric: '交互',
     
     // Code Preview
     noGeneratedCode: '暂无生成的代码',
@@ -157,6 +170,7 @@ export const locales: Record<Language, Translations> = {
     languageSettings: '语言设置',
     languageDescription: '选择界面显示语言',
     selectLanguage: '请选择语言',
+    autoInteractionHint: '系统会自动触发常见 Tabs/切换组件；如需点击特定按钮，请为目标元素添加 data-admin-clone-trigger / data-auto-trigger 属性。',
     
     // Tech stacks
     techReactAntd: 'React + Ant Design',
@@ -182,6 +196,8 @@ export const locales: Record<Language, Translations> = {
     appName: 'Admin Clone',
     version: '版本',
     loading: '載入中...',
+    openSidePanel: '固定到側欄',
+    openSidePanelHint: '在瀏覽器右側面板中開啟，避免視窗自動關閉',
     
     // Tabs
     tabAnalysis: '分析',
@@ -221,6 +237,10 @@ export const locales: Record<Language, Translations> = {
     analyzedPagesList: '已分析頁面',
     waitingAnalysis: '等待分析',
     morePages: '還有 {count} 個頁面等待分析...',
+    interactionLabelTab: '標籤',
+    interactionLabelButton: '按鈕',
+    interactionLabelToggle: '切換',
+    interactionLabelGeneric: '互動',
     
     // Code Preview
     noGeneratedCode: '暫無生成的程式碼',
@@ -243,6 +263,7 @@ export const locales: Record<Language, Translations> = {
     languageSettings: '語言設定',
     languageDescription: '選擇介面顯示語言',
     selectLanguage: '請選擇語言',
+    autoInteractionHint: '系統會自動觸發常見 Tabs/切換組件；若需要點擊特定按鈕，請為元素添加 data-admin-clone-trigger / data-auto-trigger 屬性。',
     
     // Tech stacks
     techReactAntd: 'React + Ant Design',
@@ -268,6 +289,8 @@ export const locales: Record<Language, Translations> = {
     appName: 'Admin Clone',
     version: 'Version',
     loading: 'Loading...',
+    openSidePanel: 'Pin to Side Panel',
+    openSidePanelHint: 'Open in Chrome’s side panel so it stays visible while browsing',
     
     // Tabs
     tabAnalysis: 'Analysis',
@@ -307,6 +330,10 @@ export const locales: Record<Language, Translations> = {
     analyzedPagesList: 'Analyzed Pages',
     waitingAnalysis: 'Waiting',
     morePages: '{count} more pages waiting...',
+    interactionLabelTab: 'Tab',
+    interactionLabelButton: 'Button',
+    interactionLabelToggle: 'Toggle',
+    interactionLabelGeneric: 'Interaction',
     
     // Code Preview
     noGeneratedCode: 'No generated code yet',
@@ -329,6 +356,7 @@ export const locales: Record<Language, Translations> = {
     languageSettings: 'Language',
     languageDescription: 'Select interface language',
     selectLanguage: 'Select language',
+    autoInteractionHint: 'Common tabs/segmented controls are triggered automatically; add data-admin-clone-trigger or data-auto-trigger to force-click a specific button.',
     
     // Tech stacks
     techReactAntd: 'React + Ant Design',

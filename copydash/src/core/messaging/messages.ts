@@ -5,6 +5,7 @@
 import type { Page, AnalysisResult } from '../types/analysis';
 import type { MenuAnalysisResult } from '../types/menu';
 import type { TraversalState } from '../types/session';
+import type { InteractionContext, InteractionRunResult, InteractionTargetsResponse } from '../types/interaction';
 
 /**
  * Message types for communication between extension parts
@@ -19,6 +20,10 @@ export type MessageType =
   | 'ANALYSIS_RESULT'
   | 'GET_PAGE_INFO'
   | 'PAGE_INFO'
+  | 'COLLECT_INTERACTIONS'
+  | 'INTERACTION_TARGETS'
+  | 'RUN_INTERACTION'
+  | 'INTERACTION_RUN_RESULT'
   
   // Menu Analysis
   | 'ANALYZE_MENU'
@@ -83,6 +88,7 @@ export interface AnalyzePageMessage extends BaseMessage {
     includeStyles?: boolean;
     maxDepth?: number;
   };
+  interactionContext?: InteractionContext;
 }
 
 /**
@@ -110,6 +116,26 @@ export interface PageInfoMessage extends BaseMessage {
     title: string;
     readyState: DocumentReadyState;
   };
+}
+
+export interface CollectInteractionsMessage extends BaseMessage {
+  type: 'COLLECT_INTERACTIONS';
+  limit?: number;
+}
+
+export interface InteractionTargetsMessage extends BaseMessage {
+  type: 'INTERACTION_TARGETS';
+  result: InteractionTargetsResponse;
+}
+
+export interface RunInteractionMessage extends BaseMessage {
+  type: 'RUN_INTERACTION';
+  targetId: string;
+}
+
+export interface InteractionRunResultMessage extends BaseMessage {
+  type: 'INTERACTION_RUN_RESULT';
+  result: InteractionRunResult;
 }
 
 /**
@@ -229,6 +255,10 @@ export type ExtensionMessage =
   | PageInfoMessage
   | AnalyzeMenuMessage
   | MenuResultMessage
+  | CollectInteractionsMessage
+  | InteractionTargetsMessage
+  | RunInteractionMessage
+  | InteractionRunResultMessage
   | StartTraversalMessage
   | PauseTraversalMessage
   | ResumeTraversalMessage

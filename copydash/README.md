@@ -7,9 +7,11 @@
 - ✅ **单页面分析**：分析当前页面 DOM，识别表格、表单、按钮等 UI 组件
 - ✅ **菜单识别**：自动识别侧边栏/顶部菜单结构
 - ✅ **自动遍历**：自动点击菜单项，分析所有页面
+- ✅ **右侧栏常驻**：一键固定到 Chrome 右侧面板，分析过程不会因 Popup 关闭而中断
 - ✅ **代码生成**：为每个识别的组件生成 React + Antd 代码
 - ✅ **项目导出**：将分析结果导出为完整的 Vite 项目 (ZIP)
 - ✅ **会话管理**：管理历史分析会话
+- ✅ **交互捕获**：遍历页面时可自动切换 Tabs、Segmented/Radio 组，或点击带 `data-admin-clone-trigger` 等标记的按钮，生成交互后的页面快照
 
 ## 安装
 
@@ -58,6 +60,12 @@ npm run lint
 
 ## 使用说明
 
+0. **固定到侧栏（可选）**
+   - 点击 Popup 右上角的"固定到侧栏"按钮
+   - Chrome 会在右侧面板中打开扩展，分析时窗口不会自动关闭
+   - 若浏览器未展示侧栏，可在地址栏输入 `chrome://flags/#side-panel-unified-clobbering` 确保该功能已启用
+   - 也可以在页面空白位置右键，选择"在侧栏打开 Admin Clone"快速唤起
+
 1. **分析页面**
    - 打开任意管理后台页面
    - 点击扩展图标打开 Popup
@@ -72,12 +80,17 @@ npm run lint
    - 扩展会自动点击每个菜单项并分析页面
    - 可以暂停/继续/停止遍历
 
-4. **导出项目**
+4. **交互捕获**
+   - 页面加载后会自动检测常见 Tab/切换组件（Ant Design Tabs、Segmented、Radio Button 等）
+   - 如需自动触发特定按钮，请在目标元素上添加任意以下属性：`data-admin-clone-trigger` / `data-auto-trigger` / `data-clone-trigger`
+   - 每次交互会被单独分析，并在“页面”Tab 中以标签形式展示
+
+5. **导出项目**
    - 分析完成后，点击"导出项目"
    - 输入项目名称
    - 下载 ZIP 文件
 
-5. **运行导出的项目**
+6. **运行导出的项目**
 
 ```bash
 cd <exported-project>
@@ -135,6 +148,13 @@ src/
 
 输出（生成代码）:
 - React + Ant Design + Vite
+
+## 自动交互支持范围
+
+- **Tabs**：Ant Design Tabs、Ant Pro Card Tabs、Element Plus Tabs、Arco Tabs，或任意带 `role="tablist"` 的结构
+- **切换类组件**：Ant Segmented、Ant Radio Button、Ant Button Group、Element Radio Button 等
+- **显式标记按钮**：带 `data-admin-clone-trigger` / `data-auto-trigger` / `data-clone-trigger` 属性的按钮/链接/自定义组件；会跳过包含“删除/移除/关闭”等危险关键词的按钮
+- 最多会为每个页面自动采集 5 个交互快照，避免生成数量失控
 
 ## 许可证
 

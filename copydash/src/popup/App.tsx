@@ -1,10 +1,11 @@
 import { useState, useMemo, useEffect } from 'react';
-import { Layout, Typography, Tabs, Space, Spin } from 'antd';
+import { Layout, Typography, Tabs, Space, Spin, Button, Tooltip } from 'antd';
 import { 
   ScanOutlined, 
   CodeOutlined, 
   FileTextOutlined,
   SettingOutlined,
+  PushpinOutlined,
 } from '@ant-design/icons';
 import { useAnalysis } from './hooks/useAnalysis';
 import { useMenu } from './hooks/useMenu';
@@ -26,6 +27,9 @@ function AppContent() {
   const traversalState = useTraversal();
   const [activeTab, setActiveTab] = useState('analysis');
   const [tabLoaded, setTabLoaded] = useState(false);
+  const [sidePanelAvailable, setSidePanelAvailable] = useState(false);
+  const surface = typeof window !== 'undefined' ? detectSurface() : 'popup';
+  const isSidePanel = surface === 'sidepanel';
   
   // Generate a session ID for this instance
   const sessionId = useMemo(() => generateId(), []);
@@ -66,6 +70,16 @@ function AppContent() {
     });
   }, []);
 
+  useEffect(() => {
+    const hasSidePanelApi =
+      typeof chrome !== 'undefined' &&
+      typeof chrome?.sidePanel?.open === 'function' &&
+      typeof chrome?.tabs?.query === 'function';
+    if (hasSidePanelApi) {
+      setSidePanelAvailable(true);
+    }
+  }, []);
+
   // Save active tab when changed
   const handleTabChange = (key: string) => {
     setActiveTab(key);
@@ -76,6 +90,20 @@ function AppContent() {
   const handleViewCode = () => {
     setActiveTab('code');
     saveActiveTab('code');
+  };
+
+  const handleOpenSidePanel = async () => {
+    if (typeof chrome === 'undefined' || !chrome?.sidePanel?.open || !chrome?.tabs?.query) {
+      return;
+    }
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (tab?.windowId !== undefined) {
+        await chrome.sidePanel.open({ windowId: tab.windowId });
+      }
+    } catch (error) {
+      console.error('[App] Failed to open side panel', error);
+    }
   };
 
   const tabItems = [
@@ -140,8 +168,16 @@ function AppContent() {
     },
   ];
 
+  const layoutStyle = isSidePanel
+    ? { width: '100%', minHeight: '100vh', height: '100vh' }
+    : { width: 420, minHeight: 500, maxHeight: 600 };
+
+  const contentStyle = isSidePanel
+    ? { overflow: 'auto', height: 'calc(100vh - 48px)' }
+    : { overflow: 'auto' };
+
   return (
-    <Layout style={{ width: 420, minHeight: 500, maxHeight: 600 }}>
+    <Layout style={layoutStyle}>
       <Header 
         style={{ 
           background: '#fff', 
@@ -157,12 +193,21 @@ function AppContent() {
         <Title level={5} style={{ margin: 0 }}>
           🔧 {t.appName}
         </Title>
-        <Text type="secondary" style={{ fontSize: 12 }}>
-          v0.1.0
-        </Text>
+        <Space size="small">
+          <Text type="secondary" style={{ fontSize: 12 }}>
+            v0.1.0
+          </Text>
+          {sidePanelAvailable && !isSidePanel && (
+            <Tooltip title={t.openSidePanelHint}>
+              <Button size="small" icon={<PushpinOutlined />} onClick={handleOpenSidePanel}>
+                {t.openSidePanel}
+              </Button>
+            </Tooltip>
+          )}
+        </Space>
       </Header>
       
-      <Content style={{ overflow: 'auto' }}>
+      <Content style={contentStyle}>
         {isLoading ? (
           <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 200 }}>
             <Spin tip={t.loading} />
@@ -190,6 +235,20 @@ function App() {
       </I18nProvider>
     </ErrorBoundary>
   );
+}
+
+function detectSurface(): 'popup' | 'sidepanel' {
+  if (typeof window === 'undefined') {
+    return 'popup';
+  }
+  const dataSurface = document?.body?.dataset?.surface;
+  if (dataSurface === 'sidepanel') {
+    return 'sidepanel';
+  }
+  if (window.location.pathname.includes('sidepanel')) {
+    return 'sidepanel';
+  }
+  return 'popup';
 }
 
 export default App;

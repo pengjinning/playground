@@ -206,6 +206,9 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onTechStackChange }) => {
               {t.settingsDisclaimer}
             </Text>
             <Text type="secondary">
+              {t.autoInteractionHint}
+            </Text>
+            <Text type="secondary">
               {language === 'en' 
                 ? 'More tech stacks will be supported in future versions. Stay tuned!'
                 : language === 'zh-TW'
