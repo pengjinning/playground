@@ -5,6 +5,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import type { Menu, MenuItem } from '@core/types/menu';
 import { saveMenuState, loadMenuState, clearMenuState } from '../utils/state-storage';
+import { ensureContentScriptReady } from '../utils/content-script';
 
 export interface MenuState {
   status: 'idle' | 'analyzing' | 'done' | 'error';
@@ -83,6 +84,11 @@ export function useMenu(): UseMenuReturn {
       
       if (!tab?.id) {
         throw new Error('无法获取当前标签页');
+      }
+
+      const readiness = await ensureContentScriptReady(tab.id);
+      if (!readiness.ready) {
+        throw new Error('无法与页面通信，已尝试自动刷新页面但仍未成功。');
       }
 
       // Send menu analysis request to content script

@@ -8,6 +8,7 @@ import type { RecognizedComponent } from '@core/types/component';
 import type { GeneratedCode } from '@core/types/project';
 import { generateFullPageCode } from '@core/generators/component-generator';
 import { saveAnalysisState, loadAnalysisState, clearAnalysisState } from '../utils/state-storage';
+import { ensureContentScriptReady } from '../utils/content-script';
 
 export interface AnalysisState {
   status: 'idle' | 'analyzing' | 'generating' | 'done' | 'error';
@@ -87,18 +88,9 @@ export function useAnalysis(): UseAnalysisReturn {
 
       setState(prev => ({ ...prev, progress: 20 }));
 
-      // Try to ping the content script first
-      let contentScriptReady = false;
-      try {
-        const pingResponse = await chrome.tabs.sendMessage(tab.id, { type: 'GET_PAGE_INFO' });
-        contentScriptReady = !!pingResponse;
-      } catch {
-        contentScriptReady = false;
-      }
-
-      // If content script is not ready, show helpful message
-      if (!contentScriptReady) {
-        throw new Error('请刷新页面后再试。如果问题持续存在，请尝试在 Chrome 扩展页面重新加载扩展。');
+      const readiness = await ensureContentScriptReady(tab.id);
+      if (!readiness.ready) {
+        throw new Error('无法与页面通信，已尝试自动刷新页面但仍未成功。');
       }
 
       setState(prev => ({ ...prev, progress: 30 }));
