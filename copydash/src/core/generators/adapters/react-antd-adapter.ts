@@ -271,10 +271,10 @@ ${indent}</Form.Item>`;
       case 'number':
         return `<InputNumber style={{ width: '100%' }} ${placeholder} />`;
       case 'select':
-        const options = field.options?.map(opt => 
-          `<Select.Option value="${opt.value}">${opt.label}</Select.Option>`
-        ).join('\n            ') || '';
-        return `<Select ${placeholder}>\n            ${options}\n          </Select>`;
+        const selectOptions = field.options?.map(opt => 
+          `{ label: '${opt.label}', value: '${opt.value}' }`
+        ).join(',\n            ') || '';
+        return `<Select\n            ${placeholder}\n            options={[\n              ${selectOptions}\n            ]}\n          />`;
       case 'checkbox':
         return '<Checkbox />';
       case 'radio':

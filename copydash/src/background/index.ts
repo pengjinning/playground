@@ -97,9 +97,16 @@ function buildSidePanelOpenOptions(tab: chrome.tabs.Tab | undefined): chrome.sid
   return null;
 }
 
+function getInfoTabId(info?: chrome.contextMenus.OnClickData): number | undefined {
+  if (!info) return undefined;
+  const candidate = (info as chrome.contextMenus.OnClickData & { tabId?: number }).tabId;
+  return typeof candidate === 'number' ? candidate : undefined;
+}
+
 function buildImmediateOpenOptions(info?: chrome.contextMenus.OnClickData, tab?: chrome.tabs.Tab): chrome.sidePanel.OpenOptions | null {
-  if (info?.tabId !== undefined && info.tabId >= 0) {
-    return { tabId: info.tabId };
+  const infoTabId = getInfoTabId(info);
+  if (infoTabId !== undefined && infoTabId >= 0) {
+    return { tabId: infoTabId };
   }
   if (tab?.id !== undefined) {
     return { tabId: tab.id };

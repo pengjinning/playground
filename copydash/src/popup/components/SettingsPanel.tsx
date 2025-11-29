@@ -110,20 +110,10 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onTechStackChange }) => {
             onChange={handleTechStackChange}
             style={{ width: '100%' }}
             placeholder={t.selectTechStack}
-            optionLabelProp="label"
-          >
-            {techStackOptions.map(option => (
-              <Select.Option 
-                key={option.value} 
-                value={option.value}
-                disabled={option.status === 'coming-soon'}
-                label={
-                  <Space>
-                    <span>{option.icon}</span>
-                    <span>{t[option.labelKey]}</span>
-                  </Space>
-                }
-              >
+            options={techStackOptions.map(option => ({
+              value: option.value,
+              disabled: option.status === 'coming-soon',
+              label: (
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Space>
                     <span style={{ fontSize: 16 }}>{option.icon}</span>
@@ -138,9 +128,16 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onTechStackChange }) => {
                     <Tag color="orange" style={{ fontSize: 10 }}>Coming Soon</Tag>
                   )}
                 </div>
-              </Select.Option>
-            ))}
-          </Select>
+              ),
+              displayLabel: (
+                <Space>
+                  <span>{option.icon}</span>
+                  <span>{t[option.labelKey]}</span>
+                </Space>
+              ),
+            }))}
+            optionLabelProp="displayLabel"
+          />
           
           {/* Current selection display */}
           <div style={{ 
@@ -180,16 +177,16 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onTechStackChange }) => {
             onChange={handleLanguageChange}
             style={{ width: '100%' }}
             placeholder={t.selectLanguage}
-          >
-            {(Object.keys(languageNames) as Language[]).map(lang => (
-              <Select.Option key={lang} value={lang}>
+            options={(Object.keys(languageNames) as Language[]).map(lang => ({
+              value: lang,
+              label: (
                 <Space>
                   <span>{lang === 'zh-CN' ? '🇨🇳' : lang === 'zh-TW' ? '🇹🇼' : '🇺🇸'}</span>
                   <span>{languageNames[lang]}</span>
                 </Space>
-              </Select.Option>
-            ))}
-          </Select>
+              ),
+            }))}
+          />
         </div>
 
         <Divider style={{ margin: '8px 0' }} />

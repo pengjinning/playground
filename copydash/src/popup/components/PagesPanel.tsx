@@ -223,6 +223,7 @@ const PagesPanel: React.FC<PagesPanelProps> = ({ traversalState, menuState }) =>
               }}
               renderItem={(page, index) => (
                 <List.Item 
+                  key={page.id || page.url || `analyzed-${index}`}
                   style={{ 
                     padding: '8px 12px',
                     borderBottom: index < analyzedPages.length - 1 ? '1px solid #f0f0f0' : 'none',
@@ -281,8 +282,11 @@ const PagesPanel: React.FC<PagesPanelProps> = ({ traversalState, menuState }) =>
                 borderRadius: 4,
                 opacity: 0.7,
               }}
-              renderItem={(item) => (
-                <List.Item style={{ padding: '6px 12px' }}>
+              renderItem={(item, index) => (
+                <List.Item 
+                  key={item.id || item.path || `pending-${index}`}
+                  style={{ padding: '6px 12px' }}
+                >
                   <Space>
                     <ClockCircleOutlined style={{ color: '#8c8c8c', fontSize: 12 }} />
                     <Text type="secondary" ellipsis style={{ maxWidth: 280 }}>
