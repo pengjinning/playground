@@ -57,6 +57,8 @@ const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ analysis, menuState, trav
   const isMenuAnalyzing = menuState?.status === 'analyzing';
   const isMenuDone = menuState?.status === 'done';
   const menuError = menuState?.status === 'error' ? menuState.error : null;
+  const menuWarning = menuState?.warning;
+  const hasNavigableMenu = Boolean(menuState?.menu && menuState.menu.items.length > 0);
   
   // Traversal state
   const isTraversing = traversalState?.status === 'running';
@@ -70,13 +72,17 @@ const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ analysis, menuState, trav
 
   // Auto-start traversal when menu analysis completes
   useEffect(() => {
-    if (autoStartTraversalRef.current && isMenuDone && menuState?.menu && traversalState) {
-      autoStartTraversalRef.current = false;
-      setIsStartingAnalysis(false);
-      // Start traversal automatically
+    if (!autoStartTraversalRef.current || !isMenuDone) {
+      return;
+    }
+
+    setIsStartingAnalysis(false);
+    autoStartTraversalRef.current = false;
+
+    if (hasNavigableMenu && menuState?.menu && traversalState) {
       traversalState.startTraversal(menuState.menu);
     }
-  }, [isMenuDone, menuState?.menu, traversalState]);
+  }, [isMenuDone, hasNavigableMenu, menuState?.menu, traversalState]);
 
   // Handle start analysis button click
   const handleStartAnalysis = async () => {
@@ -153,6 +159,14 @@ const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ analysis, menuState, trav
             showIcon
             closable
             onClose={handleReset}
+          />
+        )}
+
+        {!menuError && menuWarning && (
+          <Alert
+            type="info"
+            message={menuWarning}
+            showIcon
           />
         )}
 

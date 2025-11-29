@@ -11,6 +11,8 @@ export interface MenuState {
   menu: Menu | null;
   selectedItem: MenuItem | null;
   error: string | null;
+  warning: string | null;
+  fallback: boolean;
 }
 
 export interface UseMenuReturn extends MenuState {
@@ -26,6 +28,16 @@ const initialState: MenuState = {
   menu: null,
   selectedItem: null,
   error: null,
+  warning: null,
+  fallback: false,
+};
+
+type MenuAnalysisResponse = {
+  success: boolean;
+  menu?: Menu | null;
+  error?: string;
+  warning?: string;
+  fallback?: boolean;
 };
 
 export function useMenu(): UseMenuReturn {
@@ -41,6 +53,8 @@ export function useMenu(): UseMenuReturn {
           menu: savedState.menu,
           selectedItem: null,
           error: savedState.error,
+          warning: savedState.warning || null,
+          fallback: savedState.fallback || false,
         });
       }
       setIsLoading(false);
@@ -54,12 +68,14 @@ export function useMenu(): UseMenuReturn {
         status: state.status,
         menu: state.menu,
         error: state.error,
+        warning: state.warning,
+        fallback: state.fallback,
       });
     }
-  }, [state.status, state.menu, state.error, isLoading]);
+  }, [state.status, state.menu, state.error, state.warning, state.fallback, isLoading]);
 
   const analyzeMenu = useCallback(async () => {
-    setState(prev => ({ ...prev, status: 'analyzing', error: null }));
+    setState(prev => ({ ...prev, status: 'analyzing', error: null, warning: null, fallback: false }));
 
     try {
       // Get current tab
@@ -72,14 +88,28 @@ export function useMenu(): UseMenuReturn {
       // Send menu analysis request to content script
       const response = await chrome.tabs.sendMessage(tab.id, { 
         type: 'ANALYZE_MENU' 
-      });
+      }) as MenuAnalysisResponse;
 
-      if (response.success && response.menu) {
+      const menu = response.menu ?? undefined;
+      const isFallback = Boolean(response.fallback) || !(menu?.items?.length);
+
+      if (response.success && menu) {
         setState({
           status: 'done',
-          menu: response.menu,
+          menu: isFallback ? null : menu,
           selectedItem: null,
           error: null,
+          warning: isFallback ? (response.warning || '未检测到菜单，已跳过导航分析') : null,
+          fallback: isFallback,
+        });
+      } else if (response.success && response.fallback) {
+        setState({
+          status: 'done',
+          menu: null,
+          selectedItem: null,
+          error: null,
+          warning: response.warning || '未检测到菜单，已跳过导航分析',
+          fallback: true,
         });
       } else {
         throw new Error(response.error || '菜单分析失败');
@@ -91,6 +121,8 @@ export function useMenu(): UseMenuReturn {
         menu: null,
         selectedItem: null,
         error: error instanceof Error ? error.message : '未知错误',
+        warning: null,
+        fallback: false,
       });
     }
   }, []);

@@ -31,6 +31,8 @@ export interface StoredMenuState {
   status: 'idle' | 'analyzing' | 'done' | 'error';
   menu: Menu | null;
   error: string | null;
+  warning: string | null;
+  fallback: boolean;
   timestamp: number;
 }
 

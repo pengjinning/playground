@@ -30,6 +30,8 @@ export class ProjectGenerator {
   private options: ProjectGenerationOptions;
   private files: ProjectFile[] = [];
   private projectId: string;
+  private requiredRouteComponents: Map<string, string> = new Map();
+  private generatedComponents: Set<string> = new Set();
   
   constructor(options: ProjectGenerationOptions) {
     this.options = options;
@@ -41,6 +43,8 @@ export class ProjectGenerator {
    */
   async generate(pages: Page[], menu?: Menu): Promise<Project> {
     this.files = [];
+    this.requiredRouteComponents = new Map();
+    this.generatedComponents = new Set();
     
     // Generate project structure files
     await this.generatePackageJson();
@@ -56,10 +60,8 @@ export class ProjectGenerator {
     // Generate router config
     await this.generateRouter(pages, menu);
     
-    // Generate menu config
-    if (menu) {
-      await this.generateMenuConfig(menu);
-    }
+    // Generate menu config (fallback when no menu structure detected)
+    await this.generateMenuConfig(menu);
     
     // Generate page components
     for (const page of pages) {
@@ -68,6 +70,9 @@ export class ProjectGenerator {
     
     // Generate common components
     await this.generateCommonComponents();
+
+    // Ensure every route component has at least a placeholder implementation
+    await this.ensureAllRouteComponents();
     
     // Generate README if requested
     if (this.options.includeReadme) {
@@ -473,6 +478,7 @@ export default MainLayout;
       component: 'HomePage',
       title: '首页',
     });
+    this.requiredRouteComponents.set('HomePage', '首页');
     
     // Generate routes from menu
     if (menu) {
@@ -486,6 +492,7 @@ export default MainLayout;
                 component: componentName,
                 title: item.title,
               });
+              this.requiredRouteComponents.set(componentName, item.title || componentName);
             }
           }
           if (item.children) {
@@ -506,6 +513,7 @@ export default MainLayout;
           component: componentName,
           title: page.title,
         });
+        this.requiredRouteComponents.set(componentName, page.title || componentName);
       }
     }
     
@@ -544,7 +552,7 @@ export default routes;
   /**
    * Generate menu config
    */
-  private async generateMenuConfig(menu: Menu): Promise<void> {
+  private async generateMenuConfig(menu?: Menu): Promise<void> {
     const generateMenuItems = (items: MenuItem[]): RouteMenuItem[] => {
       return items.map(item => ({
         key: item.path || `#${item.id}`,
@@ -555,7 +563,10 @@ export default routes;
       }));
     };
     
-    const menuItems = generateMenuItems(menu.items);
+    const hasMenuItems = Boolean(menu?.items && menu.items.length > 0);
+    const menuItems = hasMenuItems
+      ? generateMenuItems(menu!.items)
+      : [{ key: '/', path: '/', title: '仪表盘', icon: 'home' }];
     
     const generateAntdMenuItems = (items: RouteMenuItem[], indent: number = 2): string => {
       const spaces = '  '.repeat(indent);
@@ -690,6 +701,7 @@ export default ${componentName};
 `;
     
     this.addFile('src/pages', `${componentName}.tsx`, content, 'page', page.id);
+    this.generatedComponents.add(componentName);
   }
   
   /**
@@ -825,12 +837,44 @@ export default HomePage;
 `;
     
     this.addFile('src/pages', 'HomePage.tsx', homePageContent, 'page');
+    this.generatedComponents.add('HomePage');
     
     // Generate pages index
     const pagesIndex = `export { default as HomePage } from './HomePage';
 `;
     
     this.addFile('src/pages', 'index.ts', pagesIndex, 'other');
+  }
+
+  /**
+   * Ensure every route component exists by creating placeholders when needed
+   */
+  private async ensureAllRouteComponents(): Promise<void> {
+    for (const [componentName, title] of this.requiredRouteComponents.entries()) {
+      if (this.generatedComponents.has(componentName)) {
+        continue;
+      }
+
+      const content = `import React from 'react';
+import { Typography, Space } from 'antd';
+
+const ${componentName}: React.FC = () => {
+  return (
+    <Space direction="vertical" style={{ width: '100%' }}>
+      <Typography.Title level={4}>${title || componentName}</Typography.Title>
+      <Typography.Text type="secondary">
+        该页面内容尚未自动生成，请在此处补充真实界面。
+      </Typography.Text>
+    </Space>
+  );
+};
+
+export default ${componentName};
+`;
+
+      this.addFile('src/pages', `${componentName}.tsx`, content, 'page');
+      this.generatedComponents.add(componentName);
+    }
   }
   
   /**

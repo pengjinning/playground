@@ -148,6 +148,8 @@ export interface MenuAnalysisResult {
   menu?: Menu;
   error?: string;
   duration?: number;
+  warning?: string;
+  fallback?: boolean;
 }
 
 /**

@@ -4,6 +4,7 @@
 import type { Page } from '@core/types/analysis';
 import type { RecognizedComponent } from '@core/types/component';
 import type { AnalyzePageMessage, AnalysisResultMessage } from '@core/messaging/messages';
+import type { Menu } from '@core/types/menu';
 import { 
   getPageMetadata,
 } from './analyzers/dom-analyzer';
@@ -20,6 +21,19 @@ import { collectInteractionTargets, resetInteractionCache, runInteractionTarget 
 import type { InteractionContext } from '@core/types/interaction';
 
 console.log('[Admin Clone] Content script loaded');
+
+function createFallbackMenu(): Menu {
+  return {
+    id: `menu-fallback-${Date.now()}`,
+    items: [],
+    type: 'inline',
+    analyzedAt: Date.now(),
+    rootUrl: window.location.origin,
+    totalItems: 0,
+    maxDepth: 0,
+    sourceSelector: '',
+  };
+}
 
 /**
  * Generate unique page ID
@@ -146,8 +160,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         } else {
           sendResponse({
             type: 'MENU_RESULT',
-            success: false,
-            error: '未找到菜单结构，请确保页面包含侧边栏或导航菜单',
+            success: true,
+            menu: createFallbackMenu(),
+            fallback: true,
+            warning: '未找到菜单结构，请确保页面包含侧边栏或导航菜单',
           });
         }
       } catch (error) {
