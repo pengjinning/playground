@@ -611,7 +611,7 @@ ${generateAntdMenuItems(menuItems)}
 export const menuData = ${JSON.stringify(menuItems, null, 2)};
 `;
     
-    this.addFile('src/config', 'menu.ts', content, 'config');
+    this.addFile('src/config', 'menu.tsx', content, 'config');
   }
   
   /**

@@ -2,16 +2,14 @@
  * AnalysisPanel - Main control panel for page analysis
  */
 
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Card, Button, Space, Progress, Alert, Typography, Divider } from 'antd';
 import { 
-  ScanOutlined, 
+  PlayCircleOutlined,
   ReloadOutlined,
   CodeOutlined,
   CheckCircleOutlined,
   LoadingOutlined,
-  MenuOutlined,
-  PlayCircleOutlined,
   PauseCircleOutlined,
   StopOutlined,
 } from '@ant-design/icons';
@@ -44,17 +42,14 @@ interface AnalysisPanelProps {
 
 const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ analysis, menuState, traversalState, sessionId, onViewCode }) => {
   const { 
-    status, 
     page, 
     error, 
-    progress,
-    analyzePage, 
     reset,
   } = analysis;
 
-  const isAnalyzing = status === 'analyzing' || status === 'generating';
-  const isDone = status === 'done';
-  const hasError = status === 'error';
+  // Track if we should auto-start traversal after menu analysis
+  const [isStartingAnalysis, setIsStartingAnalysis] = useState(false);
+  const autoStartTraversalRef = useRef(false);
   
   // Menu state
   const isMenuAnalyzing = menuState?.status === 'analyzing';
@@ -64,33 +59,58 @@ const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ analysis, menuState, trav
   // Traversal state
   const isTraversing = traversalState?.status === 'running';
   const isTraversalPaused = traversalState?.status === 'paused';
-  const canStartTraversal = isMenuDone && menuState?.menu && !isTraversing && !isTraversalPaused;
+  const isTraversalCompleted = traversalState?.status === 'completed';
+  const isTraversalInProgress = isTraversing || isTraversalPaused;
+  const hasTraversedPages = traversalState?.analyzedPages && traversalState.analyzedPages.length > 0;
 
-  const getStatusIcon = () => {
-    switch (status) {
-      case 'analyzing':
-      case 'generating':
-        return <LoadingOutlined spin />;
-      case 'done':
-        return <CheckCircleOutlined style={{ color: '#52c41a' }} />;
-      default:
-        return <ScanOutlined />;
+  // Combined status
+  const isIdle = !isMenuAnalyzing && !isTraversalInProgress && !isTraversalCompleted && !hasTraversedPages;
+
+  // Auto-start traversal when menu analysis completes
+  useEffect(() => {
+    if (autoStartTraversalRef.current && isMenuDone && menuState?.menu && traversalState) {
+      autoStartTraversalRef.current = false;
+      setIsStartingAnalysis(false);
+      // Start traversal automatically
+      traversalState.startTraversal(menuState.menu);
     }
+  }, [isMenuDone, menuState?.menu, traversalState]);
+
+  // Handle start analysis button click
+  const handleStartAnalysis = async () => {
+    if (!menuState) return;
+    
+    setIsStartingAnalysis(true);
+    autoStartTraversalRef.current = true;
+    
+    // Start menu analysis, traversal will auto-start when done
+    menuState.analyzeMenu();
   };
 
+  // Handle reset
+  const handleReset = () => {
+    setIsStartingAnalysis(false);
+    autoStartTraversalRef.current = false;
+    menuState?.reset();
+    traversalState?.reset();
+    reset();
+  };
+
+  // Get current status text
   const getStatusText = () => {
-    switch (status) {
-      case 'analyzing':
-        return '正在分析页面...';
-      case 'generating':
-        return '正在生成代码...';
-      case 'done':
-        return '分析完成';
-      case 'error':
-        return '分析失败';
-      default:
-        return '准备就绪';
-    }
+    if (isMenuAnalyzing) return '正在分析菜单结构...';
+    if (isTraversing) return '正在遍历页面...';
+    if (isTraversalPaused) return '遍历已暂停';
+    if (isTraversalCompleted) return '分析完成';
+    if (hasTraversedPages) return `已分析 ${traversalState!.analyzedPages.length} 个页面`;
+    return '准备就绪';
+  };
+
+  // Get status icon
+  const getStatusIcon = () => {
+    if (isMenuAnalyzing || isTraversing) return <LoadingOutlined spin />;
+    if (isTraversalCompleted || hasTraversedPages) return <CheckCircleOutlined style={{ color: '#52c41a' }} />;
+    return <PlayCircleOutlined />;
   };
 
   return (
@@ -102,21 +122,21 @@ const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ analysis, menuState, trav
             {getStatusIcon()}
             <Text strong>{getStatusText()}</Text>
           </Space>
-          {isDone && (
+          {(isTraversalCompleted || hasTraversedPages) && !isTraversalInProgress && (
             <Button 
               size="small" 
               icon={<ReloadOutlined />} 
-              onClick={reset}
+              onClick={handleReset}
             >
-              重新分析
+              重新开始
             </Button>
           )}
         </div>
 
-        {/* Progress */}
-        {isAnalyzing && (
+        {/* Menu Analysis Progress */}
+        {isMenuAnalyzing && (
           <Progress 
-            percent={progress} 
+            percent={50} 
             size="small" 
             status="active"
             showInfo={false}
@@ -124,73 +144,23 @@ const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ analysis, menuState, trav
         )}
 
         {/* Error */}
-        {hasError && error && (
+        {menuError && (
+          <Alert 
+            type="error" 
+            message={menuError}
+            showIcon
+            closable
+            onClose={handleReset}
+          />
+        )}
+
+        {error && (
           <Alert 
             type="error" 
             message={error}
             showIcon
             closable
-            onClose={reset}
-          />
-        )}
-
-        {/* Analysis Results Summary */}
-        {isDone && page && (
-          <>
-            <Divider style={{ margin: '8px 0' }} />
-            <div>
-              <Text type="secondary">页面标题：</Text>
-              <Text>{page.title || '无标题'}</Text>
-            </div>
-            <div>
-              <Text type="secondary">识别组件：</Text>
-              <Text strong style={{ color: '#1890ff' }}>
-                {page.components.length} 个
-              </Text>
-            </div>
-            <div>
-              <Text type="secondary">布局检测：</Text>
-              <Space size="small">
-                {page.layout.hasHeader && <Text code>Header</Text>}
-                {page.layout.hasSidebar && <Text code>Sidebar</Text>}
-                {page.layout.hasFooter && <Text code>Footer</Text>}
-              </Space>
-            </div>
-          </>
-        )}
-
-        {/* Action Buttons */}
-        {!isDone && !isAnalyzing && (
-          <Space direction="vertical" style={{ width: '100%' }}>
-            <Button
-              type="primary"
-              icon={<ScanOutlined />}
-              onClick={analyzePage}
-              block
-            >
-              分析当前页面
-            </Button>
-            {menuState && (
-              <Button
-                icon={<MenuOutlined />}
-                onClick={menuState.analyzeMenu}
-                loading={isMenuAnalyzing}
-                block
-              >
-                分析菜单结构
-              </Button>
-            )}
-          </Space>
-        )}
-
-        {/* Menu Error */}
-        {menuError && (
-          <Alert 
-            type="warning" 
-            message={menuError}
-            showIcon
-            closable
-            onClose={menuState?.reset}
+            onClose={handleReset}
           />
         )}
 
@@ -204,133 +174,123 @@ const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ analysis, menuState, trav
           </div>
         )}
 
-        {/* Traversal Controls */}
-        {traversalState && isMenuDone && menuState?.menu && (
+        {/* Traversal Progress */}
+        {traversalState?.progress && isTraversalInProgress && (
           <>
             <Divider style={{ margin: '8px 0' }} />
-            <Text strong>自动遍历</Text>
-            <Space direction="vertical" style={{ width: '100%' }}>
-              {/* Traversal Progress */}
-              {traversalState.progress && (isTraversing || isTraversalPaused) && (
-                <ProgressBar progress={traversalState.progress} showDetails />
-              )}
-              
-              {/* Traversal Buttons */}
-              <Space style={{ width: '100%' }}>
-                {canStartTraversal && (
-                  <Button
-                    type="primary"
-                    icon={<PlayCircleOutlined />}
-                    onClick={() => traversalState.startTraversal(menuState.menu!)}
-                    style={{ flex: 1 }}
-                  >
-                    开始遍历
-                  </Button>
-                )}
-                
-                {isTraversing && (
-                  <Button
-                    icon={<PauseCircleOutlined />}
-                    onClick={traversalState.pauseTraversal}
-                    style={{ flex: 1 }}
-                  >
-                    暂停
-                  </Button>
-                )}
-                
-                {isTraversalPaused && (
-                  <Button
-                    type="primary"
-                    icon={<PlayCircleOutlined />}
-                    onClick={traversalState.resumeTraversal}
-                    style={{ flex: 1 }}
-                  >
-                    继续
-                  </Button>
-                )}
-                
-                {(isTraversing || isTraversalPaused) && (
-                  <Button
-                    danger
-                    icon={<StopOutlined />}
-                    onClick={traversalState.stopTraversal}
-                  >
-                    停止
-                  </Button>
-                )}
-              </Space>
-              
-              {/* Traversal Results */}
-              {traversalState.analyzedPages.length > 0 && (
-                <div>
-                  <Text type="secondary">已分析页面：</Text>
-                  <Text strong style={{ color: '#1890ff' }}>
-                    {traversalState.analyzedPages.length} 个
-                  </Text>
-                </div>
-              )}
-              
-              {/* Traversal Error */}
-              {traversalState.status === 'error' && traversalState.error && (
-                <Alert 
-                  type="error" 
-                  message={traversalState.error}
-                  showIcon
-                />
-              )}
-            </Space>
+            <ProgressBar progress={traversalState.progress} showDetails />
           </>
         )}
 
-        {isDone && (
-          <Space direction="vertical" style={{ width: '100%' }}>
-            <Button
-              type="primary"
-              icon={<CodeOutlined />}
-              onClick={onViewCode}
-              block
-            >
-              查看生成代码
-            </Button>
-            {menuState && !isMenuDone && (
+        {/* Traversal Results */}
+        {hasTraversedPages && (
+          <div>
+            <Text type="secondary">已分析页面：</Text>
+            <Text strong style={{ color: '#1890ff' }}>
+              {traversalState!.analyzedPages.length} 个
+            </Text>
+          </div>
+        )}
+
+        {/* Traversal Error */}
+        {traversalState?.status === 'error' && traversalState.error && (
+          <Alert 
+            type="error" 
+            message={traversalState.error}
+            showIcon
+          />
+        )}
+
+        {/* Start Analysis Button - Show when idle */}
+        {isIdle && (
+          <Button
+            type="primary"
+            icon={<PlayCircleOutlined />}
+            onClick={handleStartAnalysis}
+            loading={isStartingAnalysis}
+            block
+            size="large"
+          >
+            开始分析
+          </Button>
+        )}
+
+        {/* Traversal Control Buttons */}
+        {isTraversalInProgress && (
+          <Space style={{ width: '100%' }}>
+            {isTraversing && (
               <Button
-                icon={<MenuOutlined />}
-                onClick={menuState.analyzeMenu}
-                loading={isMenuAnalyzing}
-                block
+                icon={<PauseCircleOutlined />}
+                onClick={traversalState?.pauseTraversal}
+                style={{ flex: 1 }}
               >
-                分析菜单结构
+                暂停
               </Button>
             )}
+            
+            {isTraversalPaused && (
+              <Button
+                type="primary"
+                icon={<PlayCircleOutlined />}
+                onClick={traversalState?.resumeTraversal}
+                style={{ flex: 1 }}
+              >
+                继续
+              </Button>
+            )}
+            
+            <Button
+              danger
+              icon={<StopOutlined />}
+              onClick={traversalState?.stopTraversal}
+            >
+              停止
+            </Button>
           </Space>
         )}
 
-        {/* Export Button - Only show when traversal is completed or single page analysis is done */}
+        {/* View Code Button - Show when completed */}
+        {(isTraversalCompleted || (hasTraversedPages && !isTraversalInProgress)) && (
+          <Button
+            type="primary"
+            icon={<CodeOutlined />}
+            onClick={onViewCode}
+            block
+          >
+            查看生成代码
+          </Button>
+        )}
+
+        {/* Export Button */}
         {(() => {
-          const isTraversalCompleted = traversalState?.status === 'completed';
-          const hasTraversedPages = traversalState?.analyzedPages && traversalState.analyzedPages.length > 0;
-          const canExport = isTraversalCompleted || (isDone && !isMenuDone);
+          const canShowExport = isTraversalCompleted || hasTraversedPages || page;
           
-          if (!canExport && !hasTraversedPages) return null;
+          if (!canShowExport) return null;
+          
+          // Determine which pages to export
+          const pagesToExport = hasTraversedPages
+            ? traversalState!.analyzedPages 
+            : (page ? [page] : []);
+          
+          // Disable when traversing or paused
+          const isDisabled = isTraversalInProgress;
           
           return (
             <>
               <Divider style={{ margin: '8px 0' }} />
-              {isTraversing || isTraversalPaused ? (
+              {isTraversalInProgress ? (
                 <Alert
                   type="info"
-                  message="请等待遍历完成后再导出项目"
+                  message="请等待分析完成后再导出项目"
                   showIcon
                   style={{ marginBottom: 8 }}
                 />
               ) : null}
               <ExportButton
-                pages={hasTraversedPages
-                  ? traversalState!.analyzedPages 
-                  : (page ? [page] : [])}
+                pages={pagesToExport}
                 menu={menuState?.menu || undefined}
                 sessionId={sessionId || 'default-session'}
-                disabled={isTraversing || isTraversalPaused || (!isTraversalCompleted && !(isDone && !isMenuDone))}
+                disabled={isDisabled || pagesToExport.length === 0}
               />
             </>
           );

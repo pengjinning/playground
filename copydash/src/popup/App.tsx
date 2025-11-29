@@ -3,20 +3,24 @@ import { Layout, Typography, Tabs, Space, Spin } from 'antd';
 import { 
   ScanOutlined, 
   CodeOutlined, 
-  UnorderedListOutlined,
-  MenuOutlined,
+  FileTextOutlined,
+  SettingOutlined,
 } from '@ant-design/icons';
 import { useAnalysis } from './hooks/useAnalysis';
 import { useMenu } from './hooks/useMenu';
 import { useTraversal } from './hooks/useTraversal';
-import { AnalysisPanel, ComponentList, CodePreview, MenuTree, ErrorBoundary } from './components';
+import { AnalysisPanel, CodePreview, PagesPanel, SettingsPanel, ErrorBoundary } from './components';
 import { generateId } from '@core/utils/dom-utils';
 import { saveActiveTab, loadActiveTab } from './utils/state-storage';
+import { generateFullPageCode } from '@core/generators/component-generator';
+import { I18nProvider, useI18n } from './i18n';
+import type { GeneratedCode } from '@core/types/project';
 
 const { Header, Content } = Layout;
 const { Title, Text } = Typography;
 
-function App() {
+function AppContent() {
+  const { t } = useI18n();
   const analysis = useAnalysis();
   const menuState = useMenu();
   const traversalState = useTraversal();
@@ -26,24 +30,31 @@ function App() {
   // Generate a session ID for this instance
   const sessionId = useMemo(() => generateId(), []);
   
-  const { page, generatedCodes, selectedComponent, selectComponent, status, isLoading: analysisLoading } = analysis;
-  const { isLoading: menuLoading, menu } = menuState;
-  const { isLoading: traversalLoading } = traversalState;
+  const { page, generatedCodes, isLoading: analysisLoading } = analysis;
+  const { isLoading: menuLoading } = menuState;
+  const { isLoading: traversalLoading, analyzedPages } = traversalState;
   
   const isLoading = analysisLoading || menuLoading || traversalLoading || !tabLoaded;
-  const isDone = status === 'done';
 
-  // Count total menu items including children
-  const countMenuItems = (items: any[]): number => {
-    let count = items.length;
-    for (const item of items) {
-      if (item.children) {
-        count += countMenuItems(item.children);
+  // Generate codes for all analyzed pages (from traversal)
+  // useMemo to avoid regenerating on every render
+  const allGeneratedCodes = useMemo<GeneratedCode[]>(() => {
+    // If we have traversed pages, generate codes for all of them
+    if (analyzedPages && analyzedPages.length > 0) {
+      const codes: GeneratedCode[] = [];
+      for (const p of analyzedPages) {
+        const pageCodes = generateFullPageCode(p);
+        codes.push(...pageCodes);
       }
+      return codes;
     }
-    return count;
-  };
-  const totalMenuItems = menu ? countMenuItems(menu.items) : 0;
+    // Otherwise use single page analysis codes
+    return generatedCodes;
+  }, [analyzedPages, generatedCodes]);
+
+  // Calculate pages count for tab label
+  const pagesCount = analyzedPages.length > 0 ? analyzedPages.length : (page ? 1 : 0);
+  const hasPages = menuState.status === 'done' || analyzedPages.length > 0;
 
   // Load active tab on mount
   useEffect(() => {
@@ -73,7 +84,7 @@ function App() {
       label: (
         <Space>
           <ScanOutlined />
-          分析
+          {t.tabAnalysis}
         </Space>
       ),
       children: (
@@ -87,98 +98,96 @@ function App() {
       ),
     },
     {
-      key: 'menu',
+      key: 'pages',
       label: (
         <Space>
-          <MenuOutlined />
-          菜单 {menu && `(${totalMenuItems})`}
+          <FileTextOutlined />
+          {t.tabPages} {pagesCount > 0 && `(${pagesCount})`}
         </Space>
       ),
       children: (
-        <MenuTree 
-          menu={menuState.menu} 
-          onSelect={menuState.selectItem}
-          selectedKeys={menuState.selectedItem ? [menuState.selectedItem.id] : []}
+        <PagesPanel 
+          traversalState={traversalState}
+          menuState={menuState}
         />
       ),
-      disabled: menuState.status !== 'done',
-    },
-    {
-      key: 'components',
-      label: (
-        <Space>
-          <UnorderedListOutlined />
-          组件 {page && `(${page.components.length})`}
-        </Space>
-      ),
-      children: page ? (
-        <ComponentList
-          components={page.components}
-          selectedComponent={selectedComponent}
-          onSelect={selectComponent}
-        />
-      ) : (
-        <div style={{ padding: 16, textAlign: 'center' }}>
-          <Text type="secondary">请先分析页面</Text>
-        </div>
-      ),
-      disabled: !isDone,
+      disabled: !hasPages,
     },
     {
       key: 'code',
       label: (
         <Space>
           <CodeOutlined />
-          代码 {generatedCodes.length > 0 && `(${generatedCodes.length})`}
+          {t.tabCode} {allGeneratedCodes.length > 0 && `(${allGeneratedCodes.length})`}
         </Space>
       ),
       children: (
-        <CodePreview codes={generatedCodes} />
+        <CodePreview codes={allGeneratedCodes} />
       ),
-      disabled: !isDone || generatedCodes.length === 0,
+      disabled: allGeneratedCodes.length === 0,
+    },
+    {
+      key: 'settings',
+      label: (
+        <Space>
+          <SettingOutlined />
+          {t.tabSettings}
+        </Space>
+      ),
+      children: (
+        <SettingsPanel />
+      ),
     },
   ];
 
   return (
+    <Layout style={{ width: 420, minHeight: 500, maxHeight: 600 }}>
+      <Header 
+        style={{ 
+          background: '#fff', 
+          padding: '0 16px', 
+          height: 48,
+          lineHeight: '48px',
+          borderBottom: '1px solid #f0f0f0',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
+      >
+        <Title level={5} style={{ margin: 0 }}>
+          🔧 {t.appName}
+        </Title>
+        <Text type="secondary" style={{ fontSize: 12 }}>
+          v0.1.0
+        </Text>
+      </Header>
+      
+      <Content style={{ overflow: 'auto' }}>
+        {isLoading ? (
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 200 }}>
+            <Spin tip={t.loading} />
+          </div>
+        ) : (
+          <Tabs
+            activeKey={activeTab}
+            onChange={handleTabChange}
+            items={tabItems}
+            size="small"
+            style={{ padding: '0 8px' }}
+            tabBarStyle={{ marginBottom: 8 }}
+          />
+        )}
+      </Content>
+    </Layout>
+  );
+}
+
+function App() {
+  return (
     <ErrorBoundary>
-      <Layout style={{ width: 420, minHeight: 500, maxHeight: 600 }}>
-        <Header 
-          style={{ 
-            background: '#fff', 
-            padding: '0 16px', 
-            height: 48,
-            lineHeight: '48px',
-            borderBottom: '1px solid #f0f0f0',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <Title level={5} style={{ margin: 0 }}>
-            🔧 Admin Clone
-          </Title>
-          <Text type="secondary" style={{ fontSize: 12 }}>
-            v0.1.0
-          </Text>
-        </Header>
-        
-        <Content style={{ overflow: 'auto' }}>
-          {isLoading ? (
-            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 200 }}>
-              <Spin tip="加载中..." />
-            </div>
-          ) : (
-            <Tabs
-              activeKey={activeTab}
-              onChange={handleTabChange}
-              items={tabItems}
-              size="small"
-              style={{ padding: '0 8px' }}
-              tabBarStyle={{ marginBottom: 8 }}
-            />
-          )}
-        </Content>
-      </Layout>
+      <I18nProvider>
+        <AppContent />
+      </I18nProvider>
     </ErrorBoundary>
   );
 }
