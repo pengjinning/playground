@@ -209,10 +209,6 @@ const enMessages = {
   'contact.body': 'Need a live walkthrough? Add us on the following channels and we will set up a call.',
   'contact.items.email.label': 'Email',
   'contact.items.email.value': '270580156@qq.com',
-  'contact.items.wechat.label': 'WeChat',
-  'contact.items.wechat.value': 'Admin Clone 小助手',
-  'contact.items.feishu.label': 'Feishu group',
-  'contact.items.feishu.value': 'Admin Clone Builders',
 
   'resources.section.label': 'Resources',
   'resources.section.heading': 'Download, read, and validate quickly',
@@ -247,6 +243,10 @@ const enMessages = {
   'cta.final.paypal': 'Pay via PayPal',
   'cta.final.secondary': 'Book a demo / enterprise plan',
 
+  'support.inviteText': 'Need help?',
+  'support.bubbleTitle': 'Need help?',
+  'support.bubbleSubtitle': 'Chat with our team',
+
   'controls.theme.label': 'Theme',
   'controls.theme.light': 'Light Mode',
   'controls.theme.dark': 'Dark Mode',
@@ -254,6 +254,8 @@ const enMessages = {
 
   'footer.copy': '© 2025 Admin Clone · Chrome Extension',
   'footer.meta': 'Built with React + Vite · Deploy to any static host',
+  'footer.wechat.caption': 'Scan the QR code to connect with us on WeChat.',
+  'footer.wechat.alt': 'WeChat contact QR code',
 } as const
 
 export default enMessages

@@ -8,7 +8,7 @@ export const localeOptions: { value: Locale; label: string }[] = [
   { value: 'zh-TW', label: '繁體中文' },
 ]
 
-export const downloadUrl = '/downloads/admin-clone-extension.zip'
+export const downloadUrl = 'https://www.weiyuai.cn/download/admin-clone.zip'
 export const githubUrl = 'https://github.com/pengjinning/admin-clone'
 export const paypalUrl = 'https://www.paypal.com/ncp/payment/ER5SMP2B5USHE'
 

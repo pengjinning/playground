@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
 import { IntlProvider, useIntl } from 'react-intl'
 import './App.css'
 import {
@@ -11,18 +10,22 @@ import {
   type Locale,
 } from './data/siteContent'
 import { messagesByLocale } from './locales'
+import wechatQr from './assets/wechat.png'
+
+declare global {
+  interface Window {
+    BytedeskWeb?: new (config: Record<string, unknown>) => {
+      init: () => void
+      destroy?: () => void
+    }
+    __bytedeskInstance?: {
+      init: () => void
+      destroy?: () => void
+    }
+  }
+}
 
 type Theme = 'light' | 'dark'
-
-type FormState = {
-  name: string
-  email: string
-  company: string
-  role: string
-  stack: string
-  pages: string
-  message: string
-}
 
 const LOCALE_STORAGE_KEY = 'admin-clone-locale'
 const THEME_STORAGE_KEY = 'admin-clone-theme'
@@ -44,10 +47,12 @@ const techExtensionKeys = ['tech.extension.0', 'tech.extension.1', 'tech.extensi
 const techRuntimeKeys = ['tech.runtime.0', 'tech.runtime.1', 'tech.runtime.2'] as const
 const techSourceKeys = ['tech.compat.sources.0', 'tech.compat.sources.1', 'tech.compat.sources.2'] as const
 const techOutputKeys = ['tech.compat.output.0', 'tech.compat.output.1', 'tech.compat.output.2'] as const
-const leadRoleIds = ['lead.roles.0', 'lead.roles.1', 'lead.roles.2', 'lead.roles.3'] as const
-const leadStackIds = ['lead.stacks.0', 'lead.stacks.1', 'lead.stacks.2', 'lead.stacks.3'] as const
-const leadPageRangeIds = ['lead.pageRanges.0', 'lead.pageRanges.1', 'lead.pageRanges.2', 'lead.pageRanges.3'] as const
-const contactItemKeys = ['email', 'wechat', 'feishu'] as const
+const contactItemKeys = ['email'] as const
+const supportLocaleMap: Record<Locale, string> = {
+  en: 'en',
+  'zh-CN': 'zh-cn',
+  'zh-TW': 'zh-tw',
+}
 const resourceItems = [
   { key: 'repo', href: githubUrl },
   { key: 'sample', href: downloadUrl },
@@ -55,16 +60,6 @@ const resourceItems = [
 ] as const
 const faqKeys = ['zip', 'data', 'frameworks', 'updates'] as const
 const heroVisualLineIds = ['hero.visual.line1', 'hero.visual.line2', 'hero.visual.line3'] as const
-
-const buildInitialFormState = (): FormState => ({
-  name: '',
-  email: '',
-  company: '',
-  role: leadRoleIds[0],
-  stack: leadStackIds[0],
-  pages: leadPageRangeIds[0],
-  message: '',
-})
 
 function App() {
   const [locale, setLocale] = useState<Locale>(() => {
@@ -99,45 +94,9 @@ function AppContent({ locale, onLocaleChange }: AppContentProps) {
     const stored = window.localStorage.getItem(THEME_STORAGE_KEY) as Theme | null
     return stored ?? 'light'
   })
-  const [formData, setFormData] = useState<FormState>(buildInitialFormState)
-  const [formStatus, setFormStatus] = useState<'idle' | 'submitting' | 'success'>('idle')
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    document.body.setAttribute('data-theme', theme)
-    window.localStorage.setItem(THEME_STORAGE_KEY, theme)
-  }, [theme])
-
-  useEffect(() => {
-    setFormData(buildInitialFormState())
-    setFormStatus('idle')
-    setError(null)
-  }, [locale])
 
   const handleThemeToggle = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
-  }
-
-  const handleChange = (field: keyof FormState, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }))
-  }
-
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    setError(null)
-
-    if (!formData.name || !formData.email) {
-      setError(intl.formatMessage({ id: 'lead.errorMissing' }))
-      return
-    }
-
-    setFormStatus('submitting')
-    setTimeout(() => {
-      console.table(formData)
-      setFormStatus('success')
-      setFormData(buildInitialFormState())
-    }, 900)
   }
 
   const formatMessage = (id: string) => intl.formatMessage({ id })
@@ -145,6 +104,105 @@ function AppContent({ locale, onLocaleChange }: AppContentProps) {
   const themeLight = formatMessage('controls.theme.light')
   const themeDark = formatMessage('controls.theme.dark')
   const languageLabel = formatMessage('controls.language')
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    document.body.setAttribute('data-theme', theme)
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme)
+  }, [theme])
+
+  const supportInviteText = formatMessage('support.inviteText')
+  const supportBubbleTitle = formatMessage('support.bubbleTitle')
+  const supportBubbleSubtitle = formatMessage('support.bubbleSubtitle')
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    let cancelled = false
+    const scriptSrc = 'https://www.weiyuai.cn/embed/bytedesk-web.js'
+
+    const ensureScriptLoaded = () =>
+      new Promise<void>((resolve, reject) => {
+        const existing = document.querySelector<HTMLScriptElement>(`script[src="${scriptSrc}"]`)
+        if (existing && window.BytedeskWeb) {
+          resolve()
+          return
+        }
+
+        const handleReady = () => {
+          if (window.BytedeskWeb) {
+            resolve()
+          } else {
+            requestAnimationFrame(handleReady)
+          }
+        }
+
+        if (existing && !window.BytedeskWeb) {
+          handleReady()
+          return
+        }
+
+        const script = document.createElement('script')
+        script.src = scriptSrc
+        script.async = true
+        script.onload = () => handleReady()
+        script.onerror = () => reject(new Error('Failed to load support widget'))
+        document.body.appendChild(script)
+      })
+
+    const initWidget = async () => {
+      try {
+        await ensureScriptLoaded()
+      } catch (error) {
+        return
+      }
+
+      if (cancelled || !window.BytedeskWeb) return
+
+      window.__bytedeskInstance?.destroy?.()
+
+      const instance = new window.BytedeskWeb({
+        apiUrl: 'https://api.weiyuai.cn',
+        htmlUrl: 'https://www.weiyuai.cn/chat/',
+        // placement: 'bottom-left',
+        autoPopup: false,
+        locale: supportLocaleMap[locale] ?? 'en',
+        inviteConfig: {
+          show: false,
+          text: supportInviteText,
+        },
+        bubbleConfig: {
+          show: true,
+          icon: '👋',
+          title: supportBubbleTitle,
+          subtitle: supportBubbleSubtitle,
+        },
+        theme: {
+          mode: 'system',
+          backgroundColor: '#0066FF',
+          textColor: '#ffffff',
+        },
+        window: {
+          width: '380',
+        },
+        chatConfig: {
+          org: 'df_org_uid',
+          t: '1',
+          sid: '1793623825842304',
+        },
+      })
+
+      instance.init()
+      window.__bytedeskInstance = instance
+    }
+
+    initWidget()
+
+    return () => {
+      cancelled = true
+      window.__bytedeskInstance?.destroy?.()
+      window.__bytedeskInstance = undefined
+    }
+  }, [locale, supportInviteText, supportBubbleTitle, supportBubbleSubtitle])
 
   return (
     <div className="page">
@@ -370,109 +428,18 @@ function AppContent({ locale, onLocaleChange }: AppContentProps) {
           </div>
         </section>
 
-        <section className="section leadform" id="contact">
-          <div className="section-heading">
-            <p className="section-label">{formatMessage('lead.sectionLabel')}</p>
-            <h2>{formatMessage('lead.heading')}</h2>
-            <p>{formatMessage('lead.description')}</p>
-          </div>
-          <div className="lead-grid">
-            <form className="lead-form" onSubmit={handleSubmit}>
-              <div className="form-row">
-                <label>
-                  {formatMessage('lead.fields.name.label')}
-                  <input
-                    type="text"
-                    value={formData.name}
-                    onChange={(e) => handleChange('name', e.target.value)}
-                    placeholder={formatMessage('lead.fields.name.placeholder')}
-                  />
-                </label>
-                <label>
-                  {formatMessage('lead.fields.email.label')}
-                  <input
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => handleChange('email', e.target.value)}
-                    placeholder={formatMessage('lead.fields.email.placeholder')}
-                  />
-                </label>
-              </div>
-              <div className="form-row">
-                <label>
-                  {formatMessage('lead.fields.company.label')}
-                  <input
-                    type="text"
-                    value={formData.company}
-                    onChange={(e) => handleChange('company', e.target.value)}
-                    placeholder={formatMessage('lead.fields.company.placeholder')}
-                  />
-                </label>
-                <label>
-                  {formatMessage('lead.fields.role.label')}
-                  <select value={formData.role} onChange={(e) => handleChange('role', e.target.value)}>
-                    {leadRoleIds.map((id) => (
-                      <option key={id} value={id}>
-                        {formatMessage(id)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              <div className="form-row">
-                <label>
-                  {formatMessage('lead.fields.stack.label')}
-                  <select value={formData.stack} onChange={(e) => handleChange('stack', e.target.value)}>
-                    {leadStackIds.map((id) => (
-                      <option key={id} value={id}>
-                        {formatMessage(id)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  {formatMessage('lead.fields.pages.label')}
-                  <select value={formData.pages} onChange={(e) => handleChange('pages', e.target.value)}>
-                    {leadPageRangeIds.map((id) => (
-                      <option key={id} value={id}>
-                        {formatMessage(id)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              <label>
-                {formatMessage('lead.fields.message.label')}
-                <textarea
-                  rows={4}
-                  value={formData.message}
-                  onChange={(e) => handleChange('message', e.target.value)}
-                  placeholder={formatMessage('lead.fields.message.placeholder')}
-                />
-              </label>
-              {error && <p className="error">{error}</p>}
-              <button className="primary" type="submit" disabled={formStatus === 'submitting'}>
-                {formStatus === 'submitting'
-                  ? formatMessage('lead.submitting')
-                  : formatMessage('lead.submit')}
-              </button>
-              <p className="privacy">{formatMessage('lead.privacy')}</p>
-              <p className="success" aria-live="polite">
-                {formStatus === 'success' && formatMessage('lead.success')}
-              </p>
-            </form>
-            <div className="contact-card">
-              <h3>{formatMessage('contact.heading')}</h3>
-              <p>{formatMessage('contact.body')}</p>
-              <ul>
-                {contactItemKeys.map((key) => (
-                  <li key={key}>
-                    <span>{formatMessage(`contact.items.${key}.label`)}</span>
-                    <strong>{formatMessage(`contact.items.${key}.value`)}</strong>
-                  </li>
-                ))}
-              </ul>
-            </div>
+        <section id="contact" className="section contact-info">
+          <div className="contact-card">
+            <h3>{formatMessage('contact.heading')}</h3>
+            <p>{formatMessage('contact.body')}</p>
+            <ul>
+              {contactItemKeys.map((key) => (
+                <li key={key}>
+                  <span>{formatMessage(`contact.items.${key}.label`)}</span>
+                  <strong>{formatMessage(`contact.items.${key}.value`)}</strong>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
@@ -533,6 +500,10 @@ function AppContent({ locale, onLocaleChange }: AppContentProps) {
       </main>
 
       <footer>
+        <div className="footer-wechat">
+          <img src={wechatQr} alt={formatMessage('footer.wechat.alt')} />
+          <p>{formatMessage('footer.wechat.caption')}</p>
+        </div>
         <p>{formatMessage('footer.copy')}</p>
         <p>{formatMessage('footer.meta')}</p>
       </footer>

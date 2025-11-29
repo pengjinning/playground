@@ -201,10 +201,6 @@ const zhTWMessages = {
   'contact.body': '想要即時示範？透過以下管道聯繫，我們會安排會議。',
   'contact.items.email.label': 'Email',
   'contact.items.email.value': '270580156@qq.com',
-  'contact.items.wechat.label': '微信客服',
-  'contact.items.wechat.value': 'Admin Clone 小幫手',
-  'contact.items.feishu.label': '飛書社群',
-  'contact.items.feishu.value': 'Admin Clone Builders',
 
   'resources.section.label': '資源',
   'resources.section.heading': '快速下載、閱讀、驗證',
@@ -235,6 +231,10 @@ const zhTWMessages = {
   'cta.final.paypal': '使用 PayPal 付款',
   'cta.final.secondary': '預約 Demo / 企業合作',
 
+  'support.inviteText': '需要協助嗎？',
+  'support.bubbleTitle': '需要協助嗎？',
+  'support.bubbleSubtitle': '點我立即對話',
+
   'controls.theme.label': '佈景',
   'controls.theme.light': '淺色模式',
   'controls.theme.dark': '深色模式',
@@ -242,6 +242,8 @@ const zhTWMessages = {
 
   'footer.copy': '© 2025 Admin Clone · Chrome 擴充套件',
   'footer.meta': '以 React + Vite 打造 · 可部署任意靜態主機',
+  'footer.wechat.caption': '掃碼加入微信客服，立即取得支援。',
+  'footer.wechat.alt': '微信聯絡 QR Code',
 } as const
 
 export default zhTWMessages

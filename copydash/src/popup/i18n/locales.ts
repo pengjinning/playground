@@ -77,6 +77,9 @@ export interface Translations {
   languageDescription: string;
   selectLanguage: string;
   autoInteractionHint: string;
+  contactSectionTitle: string;
+  contactEmailLabel: string;
+  contactGitHubLabel: string;
   
   // Tech stacks
   techReactAntd: string;
@@ -171,6 +174,9 @@ export const locales: Record<Language, Translations> = {
     languageDescription: '选择界面显示语言',
     selectLanguage: '请选择语言',
     autoInteractionHint: '系统会自动触发常见 Tabs/切换组件；如需点击特定按钮，请为目标元素添加 data-admin-clone-trigger / data-auto-trigger 属性。',
+    contactSectionTitle: '联系作者',
+    contactEmailLabel: '邮箱',
+    contactGitHubLabel: 'GitHub',
     
     // Tech stacks
     techReactAntd: 'React + Ant Design',
@@ -264,6 +270,9 @@ export const locales: Record<Language, Translations> = {
     languageDescription: '選擇介面顯示語言',
     selectLanguage: '請選擇語言',
     autoInteractionHint: '系統會自動觸發常見 Tabs/切換組件；若需要點擊特定按鈕，請為元素添加 data-admin-clone-trigger / data-auto-trigger 屬性。',
+    contactSectionTitle: '聯繫作者',
+    contactEmailLabel: '電子郵件',
+    contactGitHubLabel: 'GitHub',
     
     // Tech stacks
     techReactAntd: 'React + Ant Design',
@@ -357,6 +366,9 @@ export const locales: Record<Language, Translations> = {
     languageDescription: 'Select interface language',
     selectLanguage: 'Select language',
     autoInteractionHint: 'Common tabs/segmented controls are triggered automatically; add data-admin-clone-trigger or data-auto-trigger to force-click a specific button.',
+    contactSectionTitle: 'Contact',
+    contactEmailLabel: 'Email',
+    contactGitHubLabel: 'GitHub',
     
     // Tech stacks
     techReactAntd: 'React + Ant Design',

@@ -8,10 +8,15 @@ import {
   CodeOutlined,
   GlobalOutlined,
   CheckCircleOutlined,
+  MailOutlined,
+  GithubOutlined,
 } from '@ant-design/icons';
 import { useI18n, languageNames, Language } from '../i18n';
 
-const { Text, Title } = Typography;
+const { Text, Title, Link } = Typography;
+
+const CONTACT_EMAIL = '270580156@qq.com';
+const CONTACT_GITHUB = 'https://github.com/pengjinning/admin-clone';
 
 export type TechStack = 'react-antd' | 'vue-element' | 'vue-antdv' | 'python-flask' | 'python-django';
 
@@ -187,6 +192,32 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onTechStackChange }) => {
               ),
             }))}
           />
+        </div>
+
+        <Divider style={{ margin: '8px 0' }} />
+
+        {/* Contact Info */}
+        <div>
+          <Space align="center" style={{ marginBottom: 8 }}>
+            <MailOutlined style={{ fontSize: 16, color: '#1890ff' }} />
+            <Title level={5} style={{ margin: 0 }}>{t.contactSectionTitle}</Title>
+          </Space>
+          <Space direction="vertical" size={6} style={{ width: '100%' }}>
+            <Space size={6}>
+              <MailOutlined style={{ color: '#1890ff' }} />
+              <Text strong>{t.contactEmailLabel}:</Text>
+            </Space>
+            <Link href={`mailto:${CONTACT_EMAIL}`}>
+              {CONTACT_EMAIL}
+            </Link>
+            <Space size={6}>
+              <GithubOutlined />
+              <Text strong>{t.contactGitHubLabel}:</Text>
+            </Space>
+            <Link href={CONTACT_GITHUB} target="_blank" rel="noreferrer">
+              {CONTACT_GITHUB}
+            </Link>
+          </Space>
         </div>
 
         <Divider style={{ margin: '8px 0' }} />

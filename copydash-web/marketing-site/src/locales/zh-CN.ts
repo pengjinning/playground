@@ -201,10 +201,6 @@ const zhCNMessages = {
   'contact.body': '想要实时演示？添加以下渠道，我们会安排会议。',
   'contact.items.email.label': '邮箱',
   'contact.items.email.value': '270580156@qq.com',
-  'contact.items.wechat.label': '微信客服',
-  'contact.items.wechat.value': 'Admin Clone 小助手',
-  'contact.items.feishu.label': '飞书社群',
-  'contact.items.feishu.value': 'Admin Clone Builders',
 
   'resources.section.label': '资料',
   'resources.section.heading': '快速下载、阅读、验证',
@@ -235,6 +231,10 @@ const zhCNMessages = {
   'cta.final.paypal': '使用 PayPal 付款',
   'cta.final.secondary': '预约演示 / 企业合作',
 
+  'support.inviteText': '需要帮助吗？',
+  'support.bubbleTitle': '需要帮助吗？',
+  'support.bubbleSubtitle': '点击我，与我对话',
+
   'controls.theme.label': '主题',
   'controls.theme.light': '浅色模式',
   'controls.theme.dark': '深色模式',
@@ -242,6 +242,8 @@ const zhCNMessages = {
 
   'footer.copy': '© 2025 Admin Clone · Chrome 扩展',
   'footer.meta': '基于 React + Vite · 可部署到任意静态托管',
+  'footer.wechat.caption': '在页脚扫码添加微信客服，实时沟通任何需求。',
+  'footer.wechat.alt': '微信联系方式二维码',
 } as const
 
 export default zhCNMessages
