@@ -1,0 +1,85 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://admin-clone-extension/schemas/menu-structure.json",
+  "title": "MenuStructure",
+  "description": "菜单结构分析结果",
+  "type": "object",
+  "required": ["items", "config", "extractedAt"],
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/MenuItem"
+      },
+      "description": "顶级菜单项列表"
+    },
+    "config": {
+      "type": "object",
+      "required": ["mode", "theme"],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["vertical", "horizontal", "inline"]
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark"]
+        },
+        "collapsed": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "extractedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "definitions": {
+    "MenuItem": {
+      "type": "object",
+      "required": ["key", "label", "level", "visible"],
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "description": "唯一标识"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "description": "显示文本"
+        },
+        "path": {
+          "type": "string",
+          "description": "链接路径"
+        },
+        "icon": {
+          "type": "string",
+          "description": "Ant Design图标名称"
+        },
+        "iconRaw": {
+          "type": "string",
+          "description": "原始图标类名"
+        },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/MenuItem" }
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "层级（0-based）"
+        }
+      }
+    }
+  }
+}

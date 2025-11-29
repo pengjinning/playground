@@ -2,7 +2,7 @@
 
 **Feature Branch**: `002-admin-clone-extension`  
 **Created**: 2025-11-29  
-**Status**: Draft  
+**Status**: Ready for Implementation  
 **Input**: User description: "帮我创建一个浏览器插件, 此插件能够读取某个tab中页面内容,比如已经登录的管理后台,并实现使用react + antd + vite 一键模仿实现类型功能,并能够自动实现点击切换页面内菜单,继续实现相关菜单页面,知道完整复制此管理后台功能设计"
 
 ## Overview

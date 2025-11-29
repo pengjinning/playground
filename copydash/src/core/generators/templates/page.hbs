@@ -1,0 +1,165 @@
+{{!-- Page Component Template for React + Ant Design --}}
+import React, { useState{{#if hasModal}}, useCallback{{/if}} } from 'react';
+import { Card, Breadcrumb, Space{{#if hasModal}}, Modal{{/if}}{{#if hasMessage}}, message{{/if}} } from 'antd';
+{{#if breadcrumb}}
+import { Link } from 'react-router-dom';
+{{/if}}
+{{#each imports}}
+import {{name}} from '{{path}}';
+{{/each}}
+
+{{#if hasTypes}}
+// Types
+interface {{componentName}}Props {
+  title?: string;
+}
+{{/if}}
+
+const {{componentName}}: React.FC{{#if hasTypes}}<{{componentName}}Props>{{/if}} = ({ title }) => {
+{{#if hasModal}}
+  const [modalVisible, setModalVisible] = useState(false);
+  const [modalMode, setModalMode] = useState<'create' | 'edit'>('create');
+  const [currentRecord, setCurrentRecord] = useState<any>(null);
+{{/if}}
+
+{{#if hasModal}}
+  // Modal handlers
+  const handleAdd = useCallback(() => {
+    setModalMode('create');
+    setCurrentRecord(null);
+    setModalVisible(true);
+  }, []);
+
+  const handleEdit = useCallback((record: any) => {
+    setModalMode('edit');
+    setCurrentRecord(record);
+    setModalVisible(true);
+  }, []);
+
+  const handleModalCancel = useCallback(() => {
+    setModalVisible(false);
+    setCurrentRecord(null);
+  }, []);
+
+  const handleModalSubmit = useCallback(async (values: any) => {
+    try {
+      // TODO: Replace with actual API call
+      if (modalMode === 'create') {
+        // await api.create(values);
+        message.success('创建成功');
+      } else {
+        // await api.update(currentRecord.id, values);
+        message.success('更新成功');
+      }
+      setModalVisible(false);
+      // Refresh data
+    } catch (error) {
+      message.error('操作失败');
+    }
+  }, [modalMode, currentRecord]);
+{{/if}}
+
+{{#if hasDelete}}
+  const handleDelete = useCallback(async (record: any) => {
+    try {
+      // TODO: Replace with actual API call
+      // await api.delete(record.id);
+      message.success('删除成功');
+      // Refresh data
+    } catch (error) {
+      message.error('删除失败');
+    }
+  }, []);
+{{/if}}
+
+  return (
+    <div className="{{className}}">
+{{#if breadcrumb}}
+      {/* Breadcrumb */}
+      <Breadcrumb style=\{{ marginBottom: 16 }}>
+{{#each breadcrumb}}
+        <Breadcrumb.Item>
+{{#if path}}
+          <Link to="{{path}}">{{title}}</Link>
+{{else}}
+          {{title}}
+{{/if}}
+        </Breadcrumb.Item>
+{{/each}}
+      </Breadcrumb>
+{{/if}}
+
+{{#if pageHeader}}
+      {/* Page Header */}
+      <div style=\{{ marginBottom: 24 }}>
+        <h1 style=\{{ margin: 0, fontSize: 24, fontWeight: 600 }}>
+          {title || '{{pageTitle}}'}
+        </h1>
+{{#if pageDescription}}
+        <p style=\{{ margin: '8px 0 0', color: '#666' }}>{{pageDescription}}</p>
+{{/if}}
+      </div>
+{{/if}}
+
+      {/* Main Content */}
+{{#if useCard}}
+      <Card bordered={false}>
+{{/if}}
+{{#each components}}
+{{#if (eq type 'table')}}
+        <{{name}}
+{{#if ../hasModal}}
+          onAdd={handleAdd}
+          onEdit={handleEdit}
+{{/if}}
+{{#if ../hasDelete}}
+          onDelete={handleDelete}
+{{/if}}
+        />
+{{else if (eq type 'form')}}
+        <{{name}}
+          onSubmit={handleModalSubmit}
+          onCancel={handleModalCancel}
+          mode={modalMode}
+          initialValues={currentRecord}
+        />
+{{else if (eq type 'search')}}
+        <{{name}}
+          onSearch={handleSearch}
+          onReset={handleReset}
+        />
+{{else}}
+        <{{name}} />
+{{/if}}
+{{/each}}
+{{#if useCard}}
+      </Card>
+{{/if}}
+
+{{#if hasModal}}
+      {/* Modal */}
+      <Modal
+        title={modalMode === 'create' ? '新增' : '编辑'}
+        open={modalVisible}
+        onCancel={handleModalCancel}
+        footer={null}
+        destroyOnClose
+        width={{#if modalWidth}}{{modalWidth}}{{else}}640{{/if}}
+      >
+{{#if modalFormComponent}}
+        <{{modalFormComponent}}
+          onSubmit={handleModalSubmit}
+          onCancel={handleModalCancel}
+          mode={modalMode}
+          initialValues={currentRecord}
+        />
+{{else}}
+        {/* Form content goes here */}
+{{/if}}
+      </Modal>
+{{/if}}
+    </div>
+  );
+};
+
+export default {{componentName}};

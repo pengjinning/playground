@@ -1,0 +1,214 @@
+{{!-- Table Component Template for React + Ant Design --}}
+import React, { useState, useEffect } from 'react';
+import { Table, Button, Space, Input, message } from 'antd';
+import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
+import type { FilterValue, SorterResult } from 'antd/es/table/interface';
+import { SearchOutlined, PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+
+{{#if hasTypes}}
+// Types
+interface {{componentName}}Record {
+{{#each columns}}
+  {{key}}: {{#if dataType}}{{dataType}}{{else}}string{{/if}};
+{{/each}}
+}
+
+interface {{componentName}}Props {
+  dataSource?: {{componentName}}Record[];
+  loading?: boolean;
+  onAdd?: () => void;
+  onEdit?: (record: {{componentName}}Record) => void;
+  onDelete?: (record: {{componentName}}Record) => void;
+}
+{{/if}}
+
+const {{componentName}}: React.FC{{#if hasTypes}}<{{componentName}}Props>{{/if}} = ({
+  dataSource: propDataSource,
+  loading: propLoading,
+  onAdd,
+  onEdit,
+  onDelete,
+}) => {
+  const [data, setData] = useState<{{#if hasTypes}}{{componentName}}Record{{else}}any{{/if}}[]>(propDataSource || []);
+  const [loading, setLoading] = useState(propLoading || false);
+  const [pagination, setPagination] = useState<TablePaginationConfig>({
+    current: 1,
+    pageSize: {{#if pagination.pageSize}}{{pagination.pageSize}}{{else}}10{{/if}},
+    total: 0,
+    showSizeChanger: {{#if pagination.showSizeChanger}}true{{else}}false{{/if}},
+    showQuickJumper: {{#if pagination.showQuickJumper}}true{{else}}false{{/if}},
+    showTotal: (total) => `共 ${total} 条`,
+  });
+  const [searchText, setSearchText] = useState('');
+
+  // Fetch data (customize based on your API)
+  const fetchData = async (params: {
+    current: number;
+    pageSize: number;
+    sortField?: string;
+    sortOrder?: string;
+    filters?: Record<string, FilterValue | null>;
+  }) => {
+    setLoading(true);
+    try {
+      // TODO: Replace with actual API call
+      // const response = await api.getList(params);
+      // setData(response.data);
+      // setPagination(prev => ({ ...prev, total: response.total }));
+      console.log('Fetch data with params:', params);
+    } catch (error) {
+      message.error('获取数据失败');
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData({ current: 1, pageSize: pagination.pageSize! });
+  }, []);
+
+  // Handle table change (pagination, filters, sorter)
+  const handleTableChange = (
+    newPagination: TablePaginationConfig,
+    filters: Record<string, FilterValue | null>,
+    sorter: SorterResult<{{#if hasTypes}}{{componentName}}Record{{else}}any{{/if}}> | SorterResult<{{#if hasTypes}}{{componentName}}Record{{else}}any{{/if}}>[]
+  ) => {
+    const singleSorter = Array.isArray(sorter) ? sorter[0] : sorter;
+    setPagination(newPagination);
+    fetchData({
+      current: newPagination.current!,
+      pageSize: newPagination.pageSize!,
+      sortField: singleSorter.field as string,
+      sortOrder: singleSorter.order as string,
+      filters,
+    });
+  };
+
+  // Handle search
+  const handleSearch = (value: string) => {
+    setSearchText(value);
+    fetchData({
+      current: 1,
+      pageSize: pagination.pageSize!,
+    });
+  };
+
+  // Handle delete action
+  const handleDelete = async (record: {{#if hasTypes}}{{componentName}}Record{{else}}any{{/if}}) => {
+    if (onDelete) {
+      onDelete(record);
+    } else {
+      // TODO: Replace with actual API call
+      // await api.delete(record.{{rowKey}});
+      message.success('删除成功');
+      fetchData({ current: pagination.current!, pageSize: pagination.pageSize! });
+    }
+  };
+
+  // Define columns
+  const columns: ColumnsType<{{#if hasTypes}}{{componentName}}Record{{else}}any{{/if}}> = [
+{{#each columns}}
+    {
+      title: '{{title}}',
+      dataIndex: '{{dataIndex}}',
+      key: '{{key}}',
+{{#if width}}
+      width: {{width}},
+{{/if}}
+{{#if sortable}}
+      sorter: true,
+{{/if}}
+{{#if filterable}}
+      filterDropdown: true,
+{{/if}}
+{{#if render}}
+      render: (value: any, record: any) => {
+        // TODO: Customize render logic
+        return value;
+      },
+{{/if}}
+    },
+{{/each}}
+{{#if hasActions}}
+    {
+      title: '操作',
+      key: 'action',
+      width: 180,
+      fixed: 'right',
+      render: (_: any, record: {{#if hasTypes}}{{componentName}}Record{{else}}any{{/if}}) => (
+        <Space size="middle">
+{{#each actions}}
+  {{#if (eq this.type 'edit')}}
+          <Button 
+            type="link" 
+            icon={<EditOutlined />}
+            onClick={() => onEdit?.(record)}
+          >
+            编辑
+          </Button>
+  {{else if (eq this.type 'delete')}}
+          <Button 
+            type="link" 
+            danger
+            icon={<DeleteOutlined />}
+            onClick={() => handleDelete(record)}
+          >
+            删除
+          </Button>
+  {{else}}
+          <Button type="link">{{this.text}}</Button>
+  {{/if}}
+{{/each}}
+        </Space>
+      ),
+    },
+{{/if}}
+  ];
+
+  return (
+    <div className="{{componentName}}-table">
+      {/* Toolbar */}
+      <div style=\{{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
+        <Space>
+          <Input.Search
+            placeholder="搜索..."
+            allowClear
+            onSearch={handleSearch}
+            style=\{{ width: 300 }}
+            prefix={<SearchOutlined />}
+          />
+        </Space>
+        <Space>
+{{#if hasAddAction}}
+          <Button 
+            type="primary" 
+            icon={<PlusOutlined />}
+            onClick={onAdd}
+          >
+            新增
+          </Button>
+{{/if}}
+        </Space>
+      </div>
+
+      {/* Table */}
+      <Table
+        columns={columns}
+        dataSource={data}
+        rowKey="{{rowKey}}"
+        loading={loading}
+        pagination={pagination}
+        onChange={handleTableChange}
+{{#if bordered}}
+        bordered
+{{/if}}
+{{#if scroll}}
+        scroll=\{{ x: {{scroll.x}}, y: {{scroll.y}} }}
+{{/if}}
+      />
+    </div>
+  );
+};
+
+export default {{componentName}};

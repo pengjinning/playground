@@ -1,0 +1,178 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://admin-clone-extension/schemas/extension-messages.json",
+  "title": "ExtensionMessages",
+  "description": "Chrome Extension 消息通信协议",
+  "definitions": {
+    "AnalyzePageRequest": {
+      "type": "object",
+      "required": ["type", "tabId"],
+      "properties": {
+        "type": { "const": "ANALYZE_PAGE" },
+        "tabId": { "type": "integer" },
+        "options": {
+          "type": "object",
+          "properties": {
+            "includeHiddenElements": { "type": "boolean", "default": false },
+            "maxDepth": { "type": "integer", "default": 10 }
+          }
+        }
+      }
+    },
+    "AnalyzePageResponse": {
+      "type": "object",
+      "required": ["type", "success"],
+      "properties": {
+        "type": { "const": "ANALYZE_PAGE_RESULT" },
+        "success": { "type": "boolean" },
+        "data": { "$ref": "analysis-result.json" },
+        "error": { "type": "string" }
+      }
+    },
+    "AnalyzeMenuRequest": {
+      "type": "object",
+      "required": ["type", "tabId"],
+      "properties": {
+        "type": { "const": "ANALYZE_MENU" },
+        "tabId": { "type": "integer" }
+      }
+    },
+    "AnalyzeMenuResponse": {
+      "type": "object",
+      "required": ["type", "success"],
+      "properties": {
+        "type": { "const": "ANALYZE_MENU_RESULT" },
+        "success": { "type": "boolean" },
+        "data": { "$ref": "menu-structure.json" },
+        "error": { "type": "string" }
+      }
+    },
+    "StartTraversalRequest": {
+      "type": "object",
+      "required": ["type", "sessionId", "menuItems"],
+      "properties": {
+        "type": { "const": "START_TRAVERSAL" },
+        "sessionId": { "type": "integer" },
+        "menuItems": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "要遍历的菜单项key列表"
+        },
+        "options": {
+          "type": "object",
+          "properties": {
+            "timeout": { "type": "integer", "default": 10000, "description": "页面加载超时(ms)" },
+            "interval": { "type": "integer", "default": 1000, "description": "页面间隔(ms)" }
+          }
+        }
+      }
+    },
+    "TraversalProgressEvent": {
+      "type": "object",
+      "required": ["type", "sessionId", "current", "total", "status"],
+      "properties": {
+        "type": { "const": "TRAVERSAL_PROGRESS" },
+        "sessionId": { "type": "integer" },
+        "current": { "type": "integer" },
+        "total": { "type": "integer" },
+        "currentPage": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["running", "paused", "completed", "error"]
+        },
+        "error": { "type": "string" }
+      }
+    },
+    "PauseTraversalRequest": {
+      "type": "object",
+      "required": ["type", "sessionId"],
+      "properties": {
+        "type": { "const": "PAUSE_TRAVERSAL" },
+        "sessionId": { "type": "integer" }
+      }
+    },
+    "ResumeTraversalRequest": {
+      "type": "object",
+      "required": ["type", "sessionId"],
+      "properties": {
+        "type": { "const": "RESUME_TRAVERSAL" },
+        "sessionId": { "type": "integer" }
+      }
+    },
+    "StopTraversalRequest": {
+      "type": "object",
+      "required": ["type", "sessionId"],
+      "properties": {
+        "type": { "const": "STOP_TRAVERSAL" },
+        "sessionId": { "type": "integer" }
+      }
+    },
+    "ExportProjectRequest": {
+      "type": "object",
+      "required": ["type", "sessionId"],
+      "properties": {
+        "type": { "const": "EXPORT_PROJECT" },
+        "sessionId": { "type": "integer" },
+        "options": {
+          "type": "object",
+          "properties": {
+            "projectName": { "type": "string" },
+            "includeTypes": { "type": "boolean", "default": true },
+            "format": { "type": "string", "enum": ["zip", "json"], "default": "zip" }
+          }
+        }
+      }
+    },
+    "ExportProjectResponse": {
+      "type": "object",
+      "required": ["type", "success"],
+      "properties": {
+        "type": { "const": "EXPORT_PROJECT_RESULT" },
+        "success": { "type": "boolean" },
+        "downloadUrl": { "type": "string", "description": "Blob URL for download" },
+        "error": { "type": "string" }
+      }
+    },
+    "GetSessionsRequest": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": { "const": "GET_SESSIONS" },
+        "limit": { "type": "integer", "default": 10 },
+        "offset": { "type": "integer", "default": 0 }
+      }
+    },
+    "GetSessionsResponse": {
+      "type": "object",
+      "required": ["type", "success", "data"],
+      "properties": {
+        "type": { "const": "GET_SESSIONS_RESULT" },
+        "success": { "type": "boolean" },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "integer" },
+              "name": { "type": "string" },
+              "sourceUrl": { "type": "string" },
+              "createdAt": { "type": "string", "format": "date-time" },
+              "status": { "type": "string" },
+              "totalPages": { "type": "integer" },
+              "analyzedPages": { "type": "integer" }
+            }
+          }
+        },
+        "total": { "type": "integer" }
+      }
+    },
+    "DeleteSessionRequest": {
+      "type": "object",
+      "required": ["type", "sessionId"],
+      "properties": {
+        "type": { "const": "DELETE_SESSION" },
+        "sessionId": { "type": "integer" }
+      }
+    }
+  }
+}

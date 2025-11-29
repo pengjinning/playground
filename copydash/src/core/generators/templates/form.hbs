@@ -1,0 +1,207 @@
+{{!-- Form Component Template for React + Ant Design --}}
+import React, { useEffect } from 'react';
+import {
+  Form,
+  Input,
+  Select,
+  DatePicker,
+  InputNumber,
+  Switch,
+  Radio,
+  Checkbox,
+  Upload,
+  Button,
+  Space,
+  Row,
+  Col,
+  message,
+} from 'antd';
+import { UploadOutlined, SaveOutlined, CloseOutlined } from '@ant-design/icons';
+{{#if hasRangePicker}}
+import type { RangePickerProps } from 'antd/es/date-picker';
+{{/if}}
+
+const { TextArea } = Input;
+const { Option } = Select;
+{{#if hasRangePicker}}
+const { RangePicker } = DatePicker;
+{{/if}}
+
+{{#if hasTypes}}
+// Types
+interface {{componentName}}Values {
+{{#each fields}}
+  {{name}}{{#unless required}}?{{/unless}}: {{#if dataType}}{{dataType}}{{else}}string{{/if}};
+{{/each}}
+}
+
+interface {{componentName}}Props {
+  initialValues?: Partial<{{componentName}}Values>;
+  loading?: boolean;
+  onSubmit?: (values: {{componentName}}Values) => void | Promise<void>;
+  onCancel?: () => void;
+  mode?: 'create' | 'edit' | 'view';
+}
+{{/if}}
+
+const {{componentName}}: React.FC{{#if hasTypes}}<{{componentName}}Props>{{/if}} = ({
+  initialValues,
+  loading,
+  onSubmit,
+  onCancel,
+  mode = 'create',
+}) => {
+  const [form] = Form.useForm();
+  const isViewMode = mode === 'view';
+
+  useEffect(() => {
+    if (initialValues) {
+      form.setFieldsValue(initialValues);
+    }
+  }, [initialValues, form]);
+
+  // Handle form submit
+  const handleFinish = async (values: {{#if hasTypes}}{{componentName}}Values{{else}}any{{/if}}) => {
+    try {
+      if (onSubmit) {
+        await onSubmit(values);
+      } else {
+        // TODO: Replace with actual API call
+        console.log('Form values:', values);
+        message.success(mode === 'create' ? '创建成功' : '更新成功');
+      }
+    } catch (error) {
+      message.error('操作失败');
+      console.error(error);
+    }
+  };
+
+  // Handle form reset
+  const handleReset = () => {
+    form.resetFields();
+  };
+
+  return (
+    <Form
+      form={form}
+      layout="{{#if layout}}{{layout}}{{else}}vertical{{/if}}"
+      onFinish={handleFinish}
+      initialValues={initialValues}
+      disabled={isViewMode}
+{{#if labelCol}}
+      labelCol=\{{ span: {{labelCol.span}} }}
+{{/if}}
+{{#if wrapperCol}}
+      wrapperCol=\{{ span: {{wrapperCol.span}} }}
+{{/if}}
+    >
+{{#if useGrid}}
+      <Row gutter={{{#if gutter}}{{gutter}}{{else}}16{{/if}}}>
+{{/if}}
+{{#each fields}}
+{{#if ../useGrid}}
+        <Col span={{#if colSpan}}{{colSpan}}{{else}}12{{/if}}>
+{{/if}}
+          <Form.Item
+            label="{{label}}"
+            name="{{name}}"
+{{#if required}}
+            rules={[{ required: true, message: '请{{#if (eq type "select")}}选择{{else}}输入{{/if}}{{label}}' }{{#if rules}}, {{rules}}{{/if}}]}
+{{else if rules}}
+            rules={[{{rules}}]}
+{{/if}}
+{{#if tooltip}}
+            tooltip="{{tooltip}}"
+{{/if}}
+          >
+{{#if (eq type 'input')}}
+            <Input placeholder="请输入{{label}}" allowClear {{#if maxLength}}maxLength={{{maxLength}}}{{/if}} />
+{{else if (eq type 'textarea')}}
+            <TextArea 
+              placeholder="请输入{{label}}" 
+              rows={{#if rows}}{{rows}}{{else}}4{{/if}}
+              {{#if maxLength}}maxLength={{{maxLength}}}{{/if}}
+              showCount 
+            />
+{{else if (eq type 'password')}}
+            <Input.Password placeholder="请输入{{label}}" />
+{{else if (eq type 'number')}}
+            <InputNumber 
+              placeholder="请输入{{label}}" 
+              style=\{{ width: '100%' }}
+              {{#if min}}min={{{min}}}{{/if}}
+              {{#if max}}max={{{max}}}{{/if}}
+              {{#if precision}}precision={{{precision}}}{{/if}}
+            />
+{{else if (eq type 'select')}}
+            <Select placeholder="请选择{{label}}" allowClear {{#if multiple}}mode="multiple"{{/if}}>
+{{#each options}}
+              <Option value="{{value}}">{{label}}</Option>
+{{/each}}
+            </Select>
+{{else if (eq type 'date')}}
+            <DatePicker style=\{{ width: '100%' }} placeholder="请选择{{label}}" />
+{{else if (eq type 'dateRange')}}
+            <RangePicker style=\{{ width: '100%' }} />
+{{else if (eq type 'time')}}
+            <TimePicker style=\{{ width: '100%' }} placeholder="请选择{{label}}" />
+{{else if (eq type 'switch')}}
+            <Switch checkedChildren="是" unCheckedChildren="否" />
+{{else if (eq type 'radio')}}
+            <Radio.Group>
+{{#each options}}
+              <Radio value="{{value}}">{{label}}</Radio>
+{{/each}}
+            </Radio.Group>
+{{else if (eq type 'checkbox')}}
+            <Checkbox.Group>
+{{#each options}}
+              <Checkbox value="{{value}}">{{label}}</Checkbox>
+{{/each}}
+            </Checkbox.Group>
+{{else if (eq type 'upload')}}
+            <Upload 
+              {{#if action}}action="{{action}}"{{/if}}
+              {{#if maxCount}}maxCount={{{maxCount}}}{{/if}}
+              {{#if listType}}listType="{{listType}}"{{/if}}
+            >
+              <Button icon={<UploadOutlined />}>上传文件</Button>
+            </Upload>
+{{else}}
+            <Input placeholder="请输入{{label}}" allowClear />
+{{/if}}
+          </Form.Item>
+{{#if ../useGrid}}
+        </Col>
+{{/if}}
+{{/each}}
+{{#if useGrid}}
+      </Row>
+{{/if}}
+
+      {/* Form Actions */}
+      {!isViewMode && (
+        <Form.Item {{#if wrapperCol}}wrapperCol=\{{ offset: {{labelCol.span}}, span: {{wrapperCol.span}} }}{{/if}}>
+          <Space>
+            <Button 
+              type="primary" 
+              htmlType="submit" 
+              loading={loading}
+              icon={<SaveOutlined />}
+            >
+              {mode === 'create' ? '创建' : '保存'}
+            </Button>
+            <Button onClick={handleReset}>重置</Button>
+            {onCancel && (
+              <Button onClick={onCancel} icon={<CloseOutlined />}>
+                取消
+              </Button>
+            )}
+          </Space>
+        </Form.Item>
+      )}
+    </Form>
+  );
+};
+
+export default {{componentName}};

@@ -1,0 +1,106 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://admin-clone-extension/schemas/analysis-result.json",
+  "title": "AnalysisResult",
+  "description": "单个页面分析结果的数据结构",
+  "type": "object",
+  "required": ["page", "components", "timestamp"],
+  "properties": {
+    "page": {
+      "type": "object",
+      "required": ["url", "title", "layout"],
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "description": "页面URL"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "页面标题"
+        },
+        "layout": {
+          "type": "object",
+          "required": ["type", "hasSidebar", "hasHeader"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["sidebar-left", "sidebar-right", "top-nav", "custom"]
+            },
+            "hasSidebar": { "type": "boolean" },
+            "hasHeader": { "type": "boolean" },
+            "hasFooter": { "type": "boolean" },
+            "contentSelector": { "type": "string" }
+          }
+        }
+      }
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Component"
+      }
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "分析时间戳"
+    }
+  },
+  "definitions": {
+    "Component": {
+      "type": "object",
+      "required": ["type", "name", "config", "position", "recognized"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "table", "form", "menu", "button", "input", "select",
+            "card", "tabs", "modal", "pagination", "breadcrumb",
+            "search-bar", "toolbar", "container", "custom"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Z][a-zA-Z0-9]*$",
+          "description": "组件名称（PascalCase，用于代码生成）"
+        },
+        "config": {
+          "type": "object",
+          "description": "组件配置，根据type有不同结构"
+        },
+        "position": {
+          "$ref": "#/definitions/Position"
+        },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/Component" }
+        },
+        "rawHtml": {
+          "type": "string",
+          "description": "原始HTML（用于未识别组件）"
+        },
+        "recognized": {
+          "type": "boolean",
+          "description": "是否被成功识别"
+        }
+      }
+    },
+    "Position": {
+      "type": "object",
+      "required": ["top", "left", "width", "height", "selector"],
+      "properties": {
+        "top": { "type": "number" },
+        "left": { "type": "number" },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "selector": { 
+          "type": "string",
+          "description": "CSS选择器"
+        }
+      }
+    }
+  }
+}
