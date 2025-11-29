@@ -23,6 +23,7 @@ import {
 import type { UseTraversalReturn } from '../hooks/useTraversal';
 import type { UseMenuReturn } from '../hooks/useMenu';
 import type { MenuItem } from '@core/types/menu';
+import { useI18n } from '../i18n';
 
 const { Text, Paragraph } = Typography;
 
@@ -46,6 +47,7 @@ function flattenMenuItems(items: MenuItem[]): MenuItem[] {
 }
 
 const PagesPanel: React.FC<PagesPanelProps> = ({ traversalState, menuState }) => {
+  const { t } = useI18n();
   const { status, progress, analyzedPages } = traversalState;
   const { menu } = menuState;
 
@@ -69,7 +71,7 @@ const PagesPanel: React.FC<PagesPanelProps> = ({ traversalState, menuState }) =>
   if (!menu || allMenuItems.length === 0) {
     return (
       <Empty 
-        description="请先分析菜单结构并开始遍历" 
+        description={t.noMenuData}
         image={Empty.PRESENTED_IMAGE_SIMPLE}
         style={{ padding: 24 }}
       />
@@ -83,8 +85,8 @@ const PagesPanel: React.FC<PagesPanelProps> = ({ traversalState, menuState }) =>
         <Empty 
           description={
             <Space direction="vertical" size="small">
-              <Text>菜单已分析，等待开始遍历</Text>
-              <Text type="secondary">共 {allMenuItems.length} 个可遍历页面</Text>
+              <Text>{t.waitingTraversal}</Text>
+              <Text type="secondary">{t.navigablePages.replace('{count}', String(allMenuItems.length))}</Text>
             </Space>
           }
           image={Empty.PRESENTED_IMAGE_SIMPLE}
@@ -107,7 +109,7 @@ const PagesPanel: React.FC<PagesPanelProps> = ({ traversalState, menuState }) =>
             <Space direction="vertical" style={{ width: '100%' }} size={4}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Text strong>
-                  {isTraversing ? '正在遍历...' : isTraversalPaused ? '已暂停' : '遍历完成'}
+                  {isTraversing ? t.statusTraversing : isTraversalPaused ? t.statusPaused : t.statusCompleted}
                 </Text>
                 <Text type="secondary">
                   {progress.completedItems} / {progress.totalItems}
@@ -129,7 +131,7 @@ const PagesPanel: React.FC<PagesPanelProps> = ({ traversalState, menuState }) =>
             title={
               <Space>
                 <SyncOutlined spin style={{ color: '#faad14' }} />
-                <Text strong>当前正在分析</Text>
+                <Text strong>{t.currentlyAnalyzing}</Text>
               </Space>
             }
             style={{ marginBottom: 8, borderColor: '#faad14' }}
@@ -158,7 +160,7 @@ const PagesPanel: React.FC<PagesPanelProps> = ({ traversalState, menuState }) =>
             title={
               <Space>
                 <ClockCircleOutlined style={{ color: '#1890ff' }} />
-                <Text>下一个将分析</Text>
+                <Text>{t.nextToAnalyze}</Text>
               </Space>
             }
             style={{ marginBottom: 8, borderColor: '#1890ff', opacity: 0.8 }}
@@ -191,9 +193,9 @@ const PagesPanel: React.FC<PagesPanelProps> = ({ traversalState, menuState }) =>
             }}>
               <Space>
                 <CheckCircleOutlined style={{ color: '#52c41a' }} />
-                <Text strong>已分析页面</Text>
+                <Text strong>{t.analyzedPagesList}</Text>
               </Space>
-              <Tag color="green">{analyzedPages.length} 个</Tag>
+              <Tag color="green">{analyzedPages.length}</Tag>
             </div>
             
             <List
@@ -216,7 +218,7 @@ const PagesPanel: React.FC<PagesPanelProps> = ({ traversalState, menuState }) =>
                     <Space>
                       <FileTextOutlined style={{ color: '#52c41a' }} />
                       <Text strong ellipsis style={{ maxWidth: 280 }}>
-                        {page.title || '无标题'}
+                        {page.title || t.noTitle}
                       </Text>
                     </Space>
                     <Tooltip title={page.url}>
@@ -247,9 +249,9 @@ const PagesPanel: React.FC<PagesPanelProps> = ({ traversalState, menuState }) =>
             }}>
               <Space>
                 <ClockCircleOutlined style={{ color: '#8c8c8c' }} />
-                <Text type="secondary">等待分析</Text>
+                <Text type="secondary">{t.waitingAnalysis}</Text>
               </Space>
-              <Tag>{allMenuItems.length - completedCount - 1} 个</Tag>
+              <Tag>{allMenuItems.length - completedCount - 1}</Tag>
             </div>
             
             <List
@@ -274,7 +276,7 @@ const PagesPanel: React.FC<PagesPanelProps> = ({ traversalState, menuState }) =>
                 allMenuItems.length - completedCount - 1 > 5 ? (
                   <div style={{ textAlign: 'center', padding: '4px 0' }}>
                     <Text type="secondary" style={{ fontSize: 11 }}>
-                      还有 {allMenuItems.length - completedCount - 6} 个页面等待分析...
+                      {t.morePages.replace('{count}', String(allMenuItems.length - completedCount - 6))}
                     </Text>
                   </div>
                 ) : null

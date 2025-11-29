@@ -10,6 +10,7 @@ import type { Menu } from '@core/types/menu';
 import type { Project } from '@core/types/project';
 import { ProjectGenerator } from '@core/generators/project-generator';
 import { exportAndDownloadProject, calculateProjectSize } from '@core/generators/zip-exporter';
+import { useI18n } from '../i18n';
 
 const { Text } = Typography;
 
@@ -30,6 +31,7 @@ const ExportButton: React.FC<ExportButtonProps> = ({
   sessionId,
   disabled = false,
 }) => {
+  const { t, language } = useI18n();
   const [modalOpen, setModalOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -38,7 +40,7 @@ const ExportButton: React.FC<ExportButtonProps> = ({
 
   const handleExport = async (values: ExportFormValues) => {
     if (pages.length === 0) {
-      message.warning('没有可导出的页面');
+      message.warning(language === 'en' ? 'No pages to export' : '没有可导出的页面');
       return;
     }
 
@@ -67,7 +69,7 @@ const ExportButton: React.FC<ExportButtonProps> = ({
 
       setProgress(100);
 
-      message.success('项目导出成功！');
+      message.success(t.exportSuccess);
 
       // Close modal after a short delay
       setTimeout(() => {
@@ -77,7 +79,7 @@ const ExportButton: React.FC<ExportButtonProps> = ({
       }, 1000);
     } catch (error) {
       console.error('Export failed:', error);
-      message.error('导出失败：' + (error instanceof Error ? error.message : '未知错误'));
+      message.error(t.exportFailed + '：' + (error instanceof Error ? error.message : 'Unknown error'));
       setExporting(false);
       setProgress(0);
     }
@@ -102,11 +104,11 @@ const ExportButton: React.FC<ExportButtonProps> = ({
         disabled={disabled || pages.length === 0}
         block
       >
-        导出项目
+        {t.btnExportProject}
       </Button>
 
       <Modal
-        title="导出项目"
+        title={t.exportTitle}
         open={modalOpen}
         onCancel={handleCancel}
         footer={null}
@@ -124,10 +126,10 @@ const ExportButton: React.FC<ExportButtonProps> = ({
         >
           <Form.Item
             name="projectName"
-            label="项目名称"
+            label={t.exportProjectName}
             rules={[
-              { required: true, message: '请输入项目名称' },
-              { pattern: /^[a-z][a-z0-9-]*$/, message: '项目名称只能包含小写字母、数字和连字符，且以字母开头' },
+              { required: true, message: t.exportProjectNamePlaceholder },
+              { pattern: /^[a-z][a-z0-9-]*$/, message: language === 'en' ? 'Only lowercase letters, numbers, and hyphens allowed, must start with a letter' : '项目名称只能包含小写字母、数字和连字符，且以字母开头' },
             ]}
           >
             <Input 
@@ -141,17 +143,17 @@ const ExportButton: React.FC<ExportButtonProps> = ({
           <div style={{ marginBottom: 16 }}>
             <Space direction="vertical" style={{ width: '100%' }}>
               <div>
-                <Text type="secondary">页面数量：</Text>
+                <Text type="secondary">{language === 'en' ? 'Pages: ' : '页面数量：'}</Text>
                 <Text strong>{pages.length}</Text>
               </div>
               {menu && (
                 <div>
-                  <Text type="secondary">菜单项：</Text>
-                  <Text strong>{menu.items.length} 个顶级菜单</Text>
+                  <Text type="secondary">{t.menuItems}：</Text>
+                  <Text strong>{menu.items.length} {t.topLevelMenus}</Text>
                 </div>
               )}
               <div>
-                <Text type="secondary">框架：</Text>
+                <Text type="secondary">{language === 'en' ? 'Framework: ' : '框架：'}</Text>
                 <Text strong>React + Ant Design + Vite</Text>
               </div>
             </Space>
@@ -169,10 +171,10 @@ const ExportButton: React.FC<ExportButtonProps> = ({
                 }}
               />
               <Text type="secondary">
-                {progress < 30 && '正在生成项目结构...'}
-                {progress >= 30 && progress < 70 && '正在生成页面组件...'}
-                {progress >= 70 && progress < 100 && '正在打包 ZIP...'}
-                {progress === 100 && '导出完成！'}
+                {progress < 30 && (language === 'en' ? 'Generating project structure...' : '正在生成项目结构...')}
+                {progress >= 30 && progress < 70 && (language === 'en' ? 'Generating page components...' : '正在生成页面组件...')}
+                {progress >= 70 && progress < 100 && (language === 'en' ? 'Packing ZIP...' : '正在打包 ZIP...')}
+                {progress === 100 && (language === 'en' ? 'Export complete!' : '导出完成！')}
               </Text>
             </div>
           )}
@@ -188,11 +190,11 @@ const ExportButton: React.FC<ExportButtonProps> = ({
               <Space direction="vertical" size="small">
                 <div>
                   <FileOutlined style={{ marginRight: 8 }} />
-                  <Text>文件数量：{projectSize.fileCount}</Text>
+                  <Text>{language === 'en' ? 'Files: ' : '文件数量：'}{projectSize.fileCount}</Text>
                 </div>
                 <div>
                   <Text type="secondary" style={{ fontSize: 12 }}>
-                    总大小：{(projectSize.totalSize / 1024).toFixed(2)} KB
+                    {language === 'en' ? 'Total size: ' : '总大小：'}{(projectSize.totalSize / 1024).toFixed(2)} KB
                   </Text>
                 </div>
               </Space>
@@ -202,7 +204,7 @@ const ExportButton: React.FC<ExportButtonProps> = ({
           <Form.Item style={{ marginBottom: 0 }}>
             <Space style={{ width: '100%', justifyContent: 'flex-end' }}>
               <Button onClick={handleCancel} disabled={exporting}>
-                取消
+                {t.exportCancel}
               </Button>
               <Button 
                 type="primary" 
@@ -210,7 +212,7 @@ const ExportButton: React.FC<ExportButtonProps> = ({
                 loading={exporting}
                 icon={<ExportOutlined />}
               >
-                {exporting ? '导出中...' : '导出 ZIP'}
+                {exporting ? t.exporting : t.exportConfirm + ' ZIP'}
               </Button>
             </Space>
           </Form.Item>

@@ -18,6 +18,7 @@ import type { UseMenuReturn } from '../hooks/useMenu';
 import type { UseTraversalReturn } from '../hooks/useTraversal';
 import ProgressBar from './ProgressBar';
 import ExportButton from './ExportButton';
+import { useI18n } from '../i18n';
 
 const { Text } = Typography;
 
@@ -41,6 +42,7 @@ interface AnalysisPanelProps {
 }
 
 const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ analysis, menuState, traversalState, sessionId, onViewCode }) => {
+  const { t } = useI18n();
   const { 
     page, 
     error, 
@@ -98,12 +100,12 @@ const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ analysis, menuState, trav
 
   // Get current status text
   const getStatusText = () => {
-    if (isMenuAnalyzing) return '正在分析菜单结构...';
-    if (isTraversing) return '正在遍历页面...';
-    if (isTraversalPaused) return '遍历已暂停';
-    if (isTraversalCompleted) return '分析完成';
-    if (hasTraversedPages) return `已分析 ${traversalState!.analyzedPages.length} 个页面`;
-    return '准备就绪';
+    if (isMenuAnalyzing) return t.statusAnalyzingMenu;
+    if (isTraversing) return t.statusTraversing;
+    if (isTraversalPaused) return t.statusPaused;
+    if (isTraversalCompleted) return t.statusCompleted;
+    if (hasTraversedPages) return t.statusAnalyzedPages.replace('{count}', String(traversalState!.analyzedPages.length));
+    return t.statusReady;
   };
 
   // Get status icon
@@ -128,7 +130,7 @@ const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ analysis, menuState, trav
               icon={<ReloadOutlined />} 
               onClick={handleReset}
             >
-              重新开始
+              {t.btnRestart}
             </Button>
           )}
         </div>
@@ -167,9 +169,9 @@ const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ analysis, menuState, trav
         {/* Menu Results */}
         {isMenuDone && menuState?.menu && (
           <div>
-            <Text type="secondary">菜单项：</Text>
+            <Text type="secondary">{t.menuItems}：</Text>
             <Text strong style={{ color: '#52c41a' }}>
-              {menuState.menu.items.length} 个顶级菜单，共 {countTotalMenuItems(menuState.menu.items)} 项
+              {menuState.menu.items.length} {t.topLevelMenus}，{t.totalItems.replace('{count}', String(countTotalMenuItems(menuState.menu.items)))}
             </Text>
           </div>
         )}
@@ -185,9 +187,9 @@ const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ analysis, menuState, trav
         {/* Traversal Results */}
         {hasTraversedPages && (
           <div>
-            <Text type="secondary">已分析页面：</Text>
+            <Text type="secondary">{t.analyzedPages}：</Text>
             <Text strong style={{ color: '#1890ff' }}>
-              {traversalState!.analyzedPages.length} 个
+              {traversalState!.analyzedPages.length}
             </Text>
           </div>
         )}
@@ -211,7 +213,7 @@ const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ analysis, menuState, trav
             block
             size="large"
           >
-            开始分析
+            {t.btnStartAnalysis}
           </Button>
         )}
 
@@ -224,7 +226,7 @@ const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ analysis, menuState, trav
                 onClick={traversalState?.pauseTraversal}
                 style={{ flex: 1 }}
               >
-                暂停
+                {t.btnPause}
               </Button>
             )}
             
@@ -235,7 +237,7 @@ const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ analysis, menuState, trav
                 onClick={traversalState?.resumeTraversal}
                 style={{ flex: 1 }}
               >
-                继续
+                {t.btnResume}
               </Button>
             )}
             
@@ -244,7 +246,7 @@ const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ analysis, menuState, trav
               icon={<StopOutlined />}
               onClick={traversalState?.stopTraversal}
             >
-              停止
+              {t.btnStop}
             </Button>
           </Space>
         )}
@@ -257,7 +259,7 @@ const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ analysis, menuState, trav
             onClick={onViewCode}
             block
           >
-            查看生成代码
+            {t.btnViewCode}
           </Button>
         )}
 
@@ -281,7 +283,7 @@ const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ analysis, menuState, trav
               {isTraversalInProgress ? (
                 <Alert
                   type="info"
-                  message="请等待分析完成后再导出项目"
+                  message={t.waitExportMessage}
                   showIcon
                   style={{ marginBottom: 8 }}
                 />

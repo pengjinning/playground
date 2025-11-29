@@ -201,14 +201,19 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onTechStackChange }) => {
           borderRadius: 4,
           fontSize: 11,
         }}>
-          <Text type="secondary">
-            {language === 'en' 
-              ? 'More tech stacks will be supported in future versions. Stay tuned!'
-              : language === 'zh-TW'
-              ? '更多技術棧將在未來版本中支援，敬請期待！'
-              : '更多技术栈将在未来版本中支持，敬请期待！'
-            }
-          </Text>
+          <Space direction="vertical" size={4}>
+            <Text type="secondary">
+              {t.settingsDisclaimer}
+            </Text>
+            <Text type="secondary">
+              {language === 'en' 
+                ? 'More tech stacks will be supported in future versions. Stay tuned!'
+                : language === 'zh-TW'
+                ? '更多技術棧將在未來版本中支援，敬請期待！'
+                : '更多技术栈将在未来版本中支持，敬请期待！'
+              }
+            </Text>
+          </Space>
         </div>
       </Space>
     </Card>

@@ -20,6 +20,7 @@ import {
   CodeOutlined 
 } from '@ant-design/icons';
 import type { GeneratedCode } from '@core/types/project';
+import { useI18n } from '../i18n';
 
 const { Text } = Typography;
 
@@ -59,13 +60,14 @@ const CodePreview: React.FC<CodePreviewProps> = ({
   selectedFile,
   onSelectFile,
 }) => {
+  const { t } = useI18n();
   const [activeKey, setActiveKey] = useState<string>(selectedFile || codes[0]?.filename || '');
 
   if (codes.length === 0) {
     return (
       <Empty
         image={Empty.PRESENTED_IMAGE_SIMPLE}
-        description="暂无生成的代码"
+        description={t.noGeneratedCode}
       />
     );
   }
@@ -73,9 +75,9 @@ const CodePreview: React.FC<CodePreviewProps> = ({
   const handleCopy = async (content: string) => {
     try {
       await navigator.clipboard.writeText(content);
-      message.success('代码已复制到剪贴板');
+      message.success(t.codeCopied);
     } catch (err) {
-      message.error('复制失败，请手动复制');
+      message.error(t.copyFailed);
     }
   };
 
@@ -89,7 +91,7 @@ const CodePreview: React.FC<CodePreviewProps> = ({
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    message.success(`已下载 ${code.filename}`);
+    message.success(`${t.downloaded} ${code.filename}`);
   };
 
   const tabItems = codes.map(code => ({
@@ -108,14 +110,14 @@ const CodePreview: React.FC<CodePreviewProps> = ({
             {code.path}
           </Text>
           <Space size="small">
-            <Tooltip title="复制代码">
+            <Tooltip title={t.copyCode}>
               <Button 
                 size="small" 
                 icon={<CopyOutlined />}
                 onClick={() => handleCopy(code.content)}
               />
             </Tooltip>
-            <Tooltip title="下载文件">
+            <Tooltip title={t.downloadFile}>
               <Button 
                 size="small" 
                 icon={<DownloadOutlined />}
@@ -137,8 +139,8 @@ const CodePreview: React.FC<CodePreviewProps> = ({
       title={
         <Space>
           <CodeOutlined />
-          <span>生成的代码</span>
-          <Text type="secondary">({codes.length} 个文件)</Text>
+          <span>{t.generatedCode}</span>
+          <Text type="secondary">({codes.length} {t.files})</Text>
         </Space>
       }
       bordered={false}

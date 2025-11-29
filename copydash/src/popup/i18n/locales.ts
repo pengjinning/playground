@@ -59,6 +59,9 @@ export interface Translations {
   copyFailed: string;
   downloaded: string;
   
+  // Pages Panel additional
+  noTitle: string;
+  
   // Settings
   settingsTitle: string;
   techStackSettings: string;
@@ -74,6 +77,7 @@ export interface Translations {
   techVueAntdv: string;
   techPythonFlask: string;
   techPythonDjango: string;
+  settingsDisclaimer: string;
   
   // Export
   exportTitle: string;
@@ -142,6 +146,9 @@ export const locales: Record<Language, Translations> = {
     copyFailed: '复制失败，请手动复制',
     downloaded: '已下载',
     
+    // Pages Panel additional
+    noTitle: '无标题',
+    
     // Settings
     settingsTitle: '设置',
     techStackSettings: '技术栈设置',
@@ -157,6 +164,7 @@ export const locales: Record<Language, Translations> = {
     techVueAntdv: 'Vue 3 + Ant Design Vue',
     techPythonFlask: 'Python + Flask',
     techPythonDjango: 'Python + Django',
+    settingsDisclaimer: '当前插件仅用于生成前端页面样式，需要自行对接服务器 API、数据源等业务逻辑。',
     
     // Export
     exportTitle: '导出项目',
@@ -224,6 +232,9 @@ export const locales: Record<Language, Translations> = {
     copyFailed: '複製失敗，請手動複製',
     downloaded: '已下載',
     
+    // Pages Panel additional
+    noTitle: '無標題',
+    
     // Settings
     settingsTitle: '設定',
     techStackSettings: '技術棧設定',
@@ -239,6 +250,7 @@ export const locales: Record<Language, Translations> = {
     techVueAntdv: 'Vue 3 + Ant Design Vue',
     techPythonFlask: 'Python + Flask',
     techPythonDjango: 'Python + Django',
+    settingsDisclaimer: '目前外掛僅用於生成前端頁面樣式，伺服器 API 與資料源需自行串接。',
     
     // Export
     exportTitle: '匯出專案',
@@ -306,6 +318,9 @@ export const locales: Record<Language, Translations> = {
     copyFailed: 'Copy failed, please copy manually',
     downloaded: 'Downloaded',
     
+    // Pages Panel additional
+    noTitle: 'No Title',
+    
     // Settings
     settingsTitle: 'Settings',
     techStackSettings: 'Tech Stack',
@@ -321,6 +336,7 @@ export const locales: Record<Language, Translations> = {
     techVueAntdv: 'Vue 3 + Ant Design Vue',
     techPythonFlask: 'Python + Flask',
     techPythonDjango: 'Python + Django',
+    settingsDisclaimer: 'This extension only scaffolds the frontend UI; please integrate your own server APIs and business logic.',
     
     // Export
     exportTitle: 'Export Project',
